@@ -37,6 +37,8 @@ const translations = {
     exchangeAsOf: "기준일 {date}",
     exchangeManualAsOf: "사용자가 직접 입력한 환율",
     exchangeFallbackAsOf: "저장된 기본 환율 · 기준일 {date}",
+    krwToJpyAmount: "원화 금액",
+    krwToJpyResult: "엔화 환산",
     mobileSwipeHint: "좌우로 스크롤해서 비교 확인",
     korea: "대한민국",
     japan: "일본",
@@ -96,7 +98,10 @@ const translations = {
     giftEffect: "답례품 참고 경제효과",
     noFurusato: "기부액을 입력하면 한도 내 공제와 답례품 효과를 확인할 수 있습니다.",
     furusatoWarning: "세액공제는 현금 수익이 아니며 신청 절차가 필요합니다.",
-    comparisonTitle: "추가 제도까지 포함한 차이",
+    comparisonTitle: "연간 실수령액과 보상 차이",
+    withoutBenefits: "추가제도 제외",
+    withBenefits: "추가제도 포함",
+    annualNetOnly: "연 예상 실수령액",
     koreaAnnualCash: "한국 연 실수령 + 퇴직급여 적립분",
     japanAnnualCash: "일본 연 실수령 + 회사 퇴직제도",
     beforeBenefitGap: "월 실수령액 격차",
@@ -181,6 +186,8 @@ const translations = {
     exchangeAsOf: "基準日 {date}",
     exchangeManualAsOf: "ユーザーが直接入力した為替",
     exchangeFallbackAsOf: "保存済み基本為替・基準日 {date}",
+    krwToJpyAmount: "ウォン金額",
+    krwToJpyResult: "円換算",
     mobileSwipeHint: "左右にスクロールして比較",
     korea: "韓国",
     japan: "日本",
@@ -240,7 +247,10 @@ const translations = {
     giftEffect: "返礼品の参考経済効果",
     noFurusato: "寄附額を入力すると上限内控除と返礼品効果を確認できます。",
     furusatoWarning: "税額控除は現金収益ではなく、申請手続きが必要です。",
-    comparisonTitle: "追加制度まで含めた差",
+    comparisonTitle: "年間手取り額と報酬の差",
+    withoutBenefits: "追加制度を除く",
+    withBenefits: "追加制度を含む",
+    annualNetOnly: "年間予想手取り額",
     koreaAnnualCash: "韓国の年手取り＋退職給付積立分",
     japanAnnualCash: "日本の年手取り＋会社退職制度",
     beforeBenefitGap: "月手取り額の差",
@@ -342,6 +352,8 @@ const elements = {
   thousandKrwRate: $("#thousand-krw-rate"),
   exchangeTimestamp: $("#exchange-timestamp"),
   exchangeSourceLink: $("#exchange-source-link"),
+  krwConvertAmount: $("#krw-convert-amount"),
+  krwConvertResult: $("#krw-convert-result"),
   comparisonSummary: $("#comparison-summary"),
   comparisonContent: $("#comparison-content"),
   calculatorGrid: $("#calculator-grid"),
@@ -350,6 +362,7 @@ const elements = {
   krStartingSalary: $("#kr-starting-salary"),
   ratesContent: $("#rates-content"),
   copyStatus: $("#copy-status"),
+  benefitModeButtons: document.querySelectorAll("[data-benefit-mode]"),
 };
 
 const state = {
@@ -363,6 +376,7 @@ const state = {
   },
   jpSalaryIsMatched: true,
   swipeHintDismissed: false,
+  includeBenefits: false,
 };
 
 function detectLanguage() {
@@ -553,8 +567,12 @@ function renderComparison(inputs) {
   const jpMonthlyKrw = (jp.net * inputs.exchangeRate) / 100;
   const jpAnnualKrw = (jp.annualNet * inputs.exchangeRate) / 100;
   const jpRetirementKrw = (jp.companyRetirement * inputs.exchangeRate) / 100;
-  const krAnnualCompensation = kr.annualNet + kr.retirement.annualAccrual;
-  const jpAnnualCompensation = jpAnnualKrw + jpRetirementKrw;
+  const krAnnualCompensation =
+    kr.annualNet + (state.includeBenefits ? kr.retirement.annualAccrual : 0);
+  const jpAnnualCompensation =
+    jpAnnualKrw + (state.includeBenefits ? jpRetirementKrw : 0);
+  const krAnnualLabel = state.includeBenefits ? t("koreaAnnualCash") : t("annualNetOnly");
+  const jpAnnualLabel = state.includeBenefits ? t("japanAnnualCash") : t("annualNetOnly");
   const max = Math.max(krAnnualCompensation, jpAnnualCompensation, 1);
 
   elements.comparisonContent.innerHTML = `
@@ -570,21 +588,21 @@ function renderComparison(inputs) {
     </div>
     <div class="compensation-chart">
       <div class="compensation-row">
-        <div><strong>KR</strong><span>${t("koreaAnnualCash")}</span></div>
+        <div><strong>KR</strong><span>${krAnnualLabel}</span></div>
         <div class="compensation-track">
           <span class="compensation-fill" style="--bar-width:${(krAnnualCompensation / max) * 100}%"></span>
         </div>
         <b>${formatMoney(krAnnualCompensation, "KRW")}</b>
       </div>
       <div class="compensation-row">
-        <div><strong>JP</strong><span>${t("japanAnnualCash")}</span></div>
+        <div><strong>JP</strong><span>${jpAnnualLabel}</span></div>
         <div class="compensation-track">
           <span class="compensation-fill compensation-fill--jp" style="--bar-width:${(jpAnnualCompensation / max) * 100}%"></span>
         </div>
         <b>${formatMoney(jpAnnualCompensation, "KRW")}</b>
       </div>
     </div>
-    <p class="comparison-note">${t("comparisonNote")}</p>
+    ${state.includeBenefits ? `<p class="comparison-note">${t("comparisonNote")}</p>` : ""}
   `;
 }
 
@@ -688,6 +706,8 @@ function renderExchangeDetails() {
   elements.oneJpyRate.textContent = `${formatNumber(rate / 100, 4)} KRW`;
   elements.oneKrwRate.textContent = `${formatNumber(100 / rate, 6)} JPY`;
   elements.thousandKrwRate.textContent = `${formatNumber(100000 / rate, 2)} JPY`;
+  const krwAmount = Math.max(0, Number(elements.krwConvertAmount.value) || 0);
+  elements.krwConvertResult.textContent = formatMoney((krwAmount * 100) / rate, "JPY");
   elements.exchangeSourceLink.hidden = state.exchange.mode === "manual";
 
   if (state.exchange.mode === "auto") {
@@ -777,6 +797,17 @@ function setTab(tab) {
   if (tab !== "compare") hideSwipeToast();
 }
 
+function setBenefitMode(mode) {
+  state.includeBenefits = mode === "with";
+  elements.benefitModeButtons.forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.benefitMode === mode),
+    );
+  });
+  renderComparison(readInputs());
+}
+
 function showSwipeToast() {
   if (
     state.swipeHintDismissed ||
@@ -820,6 +851,8 @@ function shareParams() {
     gift: String(input.jp.furusatoGiftValue),
     jpRetirement: String(input.jp.companyRetirement),
     krStarting: String(Number(elements.krStartingSalary.value) || STARTING_SALARY.korea.annual),
+    benefitMode: state.includeBenefits ? "with" : "without",
+    convertKrw: String(Number(elements.krwConvertAmount.value) || 0),
     rate: String(input.exchangeRate),
   });
 }
@@ -850,7 +883,18 @@ function loadSharedValues() {
   set(elements.jpGiftValue, "gift");
   set(elements.jpCompanyRetirement, "jpRetirement");
   set(elements.krStartingSalary, "krStarting");
+  set(elements.krwConvertAmount, "convertKrw");
   set(elements.exchangeRate, "rate");
+  const benefitMode = params.get("benefitMode");
+  if (benefitMode === "with" || benefitMode === "without") {
+    state.includeBenefits = benefitMode === "with";
+    elements.benefitModeButtons.forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.benefitMode === benefitMode),
+      );
+    });
+  }
   const mode = params.get("mode");
   if (["kr", "jp", "compare"].includes(mode)) state.tab = mode;
   state.jpSalaryIsMatched = false;
@@ -899,6 +943,12 @@ document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => setTab(button.dataset.tab));
 });
 
+elements.benefitModeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    setBenefitMode(button.dataset.benefitMode);
+  });
+});
+
 elements.calculatorGrid.addEventListener(
   "scroll",
   () => {
@@ -915,7 +965,7 @@ const swipeHintObserver = new IntersectionObserver(
     else hideSwipeToast();
   },
   {
-    rootMargin: "35% 0px 35% 0px",
+    rootMargin: "40% 0px 40% 0px",
     threshold: 0.01,
   },
 );
@@ -942,6 +992,7 @@ elements.exchangeRate.addEventListener("input", () => {
   renderExchangeStatus(t("manualRate"));
   renderExchangeDetails();
 });
+elements.krwConvertAmount.addEventListener("input", renderExchangeDetails);
 
 $("#refresh-rate").addEventListener("click", () => refreshExchangeRate());
 $("#match-jp-salary").addEventListener("click", () => matchJapanSalary());

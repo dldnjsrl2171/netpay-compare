@@ -101,6 +101,17 @@
               <p><span>1 KRW</span><strong id="one-krw-rate">0.1087 JPY</strong></p>
               <p><span>1,000 KRW</span><strong id="thousand-krw-rate">108.70 JPY</strong></p>
             </div>
+            <div class="currency-converter">
+              <label>
+                <span data-i18n="krwToJpyAmount">원화 금액</span>
+                <span><input id="krw-convert-amount" type="number" min="0" step="10000" value="1000000"><b>KRW</b></span>
+              </label>
+              <i aria-hidden="true">→</i>
+              <div>
+                <span data-i18n="krwToJpyResult">엔화 환산</span>
+                <strong id="krw-convert-result">108,696 JPY</strong>
+              </div>
+            </div>
             <p id="exchange-status" class="exchange-status" aria-live="polite"></p>
             <p class="exchange-source">
               <span id="exchange-timestamp"></span>
@@ -289,8 +300,16 @@
         <section class="comparison-summary" id="comparison-summary" aria-labelledby="comparison-title">
           <div class="summary-heading">
             <div>
-              <p class="section-number">02 / TOTAL COMPENSATION</p>
+              <p class="section-number">02 / ANNUAL COMPARISON</p>
               <h2 id="comparison-title" data-i18n="comparisonTitle">추가 제도까지 포함한 차이</h2>
+            </div>
+            <div class="benefit-toggle" role="group" aria-label="추가제도 포함 여부">
+              <button type="button" data-benefit-mode="without" aria-pressed="true" data-i18n="withoutBenefits">
+                추가제도 제외
+              </button>
+              <button type="button" data-benefit-mode="with" aria-pressed="false" data-i18n="withBenefits">
+                추가제도 포함
+              </button>
             </div>
           </div>
           <div id="comparison-content" aria-live="polite"></div>

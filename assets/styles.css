@@ -426,6 +426,61 @@ footer {
   text-underline-offset: 3px;
 }
 
+.currency-converter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.currency-converter label,
+.currency-converter > div {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.currency-converter label > span:last-child {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--ink);
+}
+
+.currency-converter input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 6px 0 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font-weight: 800;
+  text-align: right;
+}
+
+.currency-converter i {
+  padding-bottom: 10px;
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 900;
+}
+
+.currency-converter strong {
+  min-height: 43px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+  font-size: 0.95rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 .exchange-actions {
   display: flex;
   flex-wrap: wrap;
@@ -875,6 +930,31 @@ summary {
   display: none;
 }
 
+.benefit-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.benefit-toggle button {
+  min-height: 42px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.benefit-toggle button[aria-pressed="true"] {
+  color: var(--white);
+  background: var(--ink);
+}
+
 .gap-cards {
   display: grid;
   gap: 12px;
@@ -1301,6 +1381,10 @@ footer p {
 
   .exchange-actions {
     justify-content: flex-end;
+  }
+
+  .currency-converter {
+    max-width: 520px;
   }
 
   .gap-cards,
