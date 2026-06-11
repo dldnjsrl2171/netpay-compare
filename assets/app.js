@@ -837,6 +837,7 @@ function setTab(tab) {
   elements.comparisonSummary.classList.toggle("is-hidden", tab !== "compare");
   elements.calculatorGrid.classList.toggle("is-single", tab !== "compare");
   if (tab !== "compare") hideSwipeToast();
+  queueSwipeToastUpdate();
 }
 
 function setBenefitMode(mode) {
@@ -1007,17 +1008,35 @@ elements.calculatorGrid.addEventListener(
   { passive: true },
 );
 
-const swipeHintObserver = new IntersectionObserver(
-  ([entry]) => {
-    if (entry.isIntersecting) showSwipeToast();
-    else hideSwipeToast();
-  },
-  {
-    rootMargin: "12% 0px 40% 0px",
-    threshold: 0.01,
-  },
-);
-swipeHintObserver.observe(elements.calculatorGrid);
+let swipeHintFrame = 0;
+
+function updateSwipeToastForViewport() {
+  swipeHintFrame = 0;
+  if (
+    state.swipeHintDismissed ||
+    state.tab !== "compare" ||
+    !window.matchMedia("(max-width: 767px)").matches
+  ) {
+    hideSwipeToast();
+    return;
+  }
+
+  const rect = elements.calculatorGrid.getBoundingClientRect();
+  const entersFromBelow = rect.top <= window.innerHeight * 0.72;
+  const remainsAboveHeader = rect.bottom >= 140;
+
+  if (entersFromBelow && remainsAboveHeader) showSwipeToast();
+  else hideSwipeToast();
+}
+
+function queueSwipeToastUpdate() {
+  if (swipeHintFrame) return;
+  swipeHintFrame = window.requestAnimationFrame(updateSwipeToastForViewport);
+}
+
+window.addEventListener("scroll", queueSwipeToastUpdate, { passive: true });
+window.addEventListener("resize", queueSwipeToastUpdate);
+queueSwipeToastUpdate();
 
 document.querySelectorAll("input, select").forEach((input) => {
   input.addEventListener("input", calculateAndRender);
