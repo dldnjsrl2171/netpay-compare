@@ -965,7 +965,7 @@ const swipeHintObserver = new IntersectionObserver(
     else hideSwipeToast();
   },
   {
-    rootMargin: "40% 0px 40% 0px",
+    rootMargin: "12% 0px 40% 0px",
     threshold: 0.01,
   },
 );
