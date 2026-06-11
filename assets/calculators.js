@@ -97,7 +97,6 @@ export function calculateKorea(input) {
       serviceYears: input.serviceYears,
       source: SOURCES.koreaRetirement,
     },
-    ruleVersion: RULES.version,
   };
 }
 
@@ -195,6 +194,5 @@ export function calculateJapan(input) {
       economicEffect: giftValue - outOfPocket,
       source: SOURCES.furusato,
     },
-    ruleVersion: RULES.version,
   };
 }

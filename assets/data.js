@@ -16,7 +16,6 @@ export const SOURCES = Object.freeze({
 });
 
 export const RULES = Object.freeze({
-  version: "2026-reference-v2",
   year: 2026,
   checkedAt: "2026-06-11",
   korea: {

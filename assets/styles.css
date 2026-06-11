@@ -732,14 +732,8 @@ summary {
   font-size: 0.73rem;
 }
 
-.rule-version {
-  margin: 5px 0 20px;
-  color: var(--muted);
-  font-size: 0.66rem;
-}
-
 .result-caveat {
-  margin: -7px 0 0;
+  margin: -7px 0 20px;
   color: #9b3728;
   font-size: 0.68rem;
   font-weight: 800;

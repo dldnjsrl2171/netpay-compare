@@ -117,7 +117,6 @@ const translations = {
     copyFailed: "복사하지 못했습니다. 브라우저 권한을 확인해 주세요.",
     invalidSalary: "0보다 큰 급여를 입력해 주세요.",
     invalidTaxFree: "비과세액은 월 세전 급여를 넘을 수 없습니다.",
-    ruleVersion: "적용 모델",
     resultCaveat: "참고용 예상치 · 실제 급여명세와 다를 수 있음",
     startingTitle: "한국·일본 초봉 시나리오 비교",
     startingDescription:
@@ -144,7 +143,7 @@ const translations = {
     methodThreeBody:
       "세금을 기부 형태로 먼저 내는 구조이며, 답례품 가치만 별도 참고 효과로 표시합니다.",
     disclaimer:
-      "본 결과는 공개 요율을 이용한 예상값이며 세무·법률 자문이 아닙니다. 적용 모델: 2026-reference-v2.",
+      "본 결과는 2026년 공개 요율을 이용한 예상값이며 세무·법률 자문이 아닙니다.",
     metaTitle: "한일 실수령 비교 | 한국·일본 월급 계산기",
     metaDescription:
       "한국과 일본의 예상 실수령액, 법정 퇴직금과 후루사토 납세 효과를 비교하세요.",
@@ -263,7 +262,6 @@ const translations = {
     copyFailed: "コピーできませんでした。ブラウザの権限をご確認ください。",
     invalidSalary: "0より大きい給与額を入力してください。",
     invalidTaxFree: "非課税額は月の額面給与を超えることができません。",
-    ruleVersion: "適用モデル",
     resultCaveat: "参考用の予想値・実際の給与明細とは異なる場合があります",
     startingTitle: "韓国・日本の初任給シナリオ比較",
     startingDescription:
@@ -290,7 +288,7 @@ const translations = {
     methodThreeBody:
       "税金を寄附として先に納める制度で、返礼品価値のみを別の参考効果として表示します。",
     disclaimer:
-      "本結果は公開料率を用いた予想値であり、税務・法律上の助言ではありません。モデル: 2026-reference-v2.",
+      "本結果は2026年の公開料率を用いた予想値であり、税務・法律上の助言ではありません。",
     metaTitle: "韓日手取り比較 | 韓国・日本給与計算機",
     metaDescription:
       "韓国と日本の予想手取り額、韓国の法定退職金とふるさと納税効果を比較できます。",
@@ -493,7 +491,6 @@ function renderResult(country, result) {
       <span>${t("deductionRate")} ${result.rate.toFixed(1)}%</span>
     </div>
     <p class="result-caveat">${t("resultCaveat")}</p>
-    <p class="rule-version">${t("ruleVersion")}: ${result.ruleVersion}</p>
     <dl class="deduction-list">${deductions}</dl>
   `;
 }
