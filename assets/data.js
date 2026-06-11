@@ -62,18 +62,18 @@ export const RULES = Object.freeze({
   exchange: {
     krwPer100Jpy: 920,
     referenceDate: "2026-06-11",
-    endpoint: "https://api.frankfurter.dev/v2/rate/JPY/KRW",
+    endpoint: "https://api.frankfurter.dev/v2/rate/JPY/KRW?providers=ECB",
   },
 });
 
 export const STARTING_SALARY = Object.freeze({
   korea: {
-    annual: 36750000,
-    year: 2023,
-    labelKo: "대졸 정규직 초임 참고치",
-    labelJa: "大卒正規職の初任給参考値",
-    sourceName: "한국경영자총협회 대졸 초임 분석",
-    sourceUrl: "https://www.kefplaza.com/",
+    annual: 36000000,
+    year: null,
+    labelKo: "연 3,600만원 가정 시나리오",
+    labelJa: "年3,600万ウォンの仮定シナリオ",
+    sourceName: "프로젝트 가정값 · 외부 통계 미사용",
+    sourceUrl: null,
   },
   japan: {
     monthly: 248300,

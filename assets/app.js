@@ -30,7 +30,8 @@ const translations = {
     manualRate: "사용자 지정 환율",
     fallbackRate: "기본 환율",
     rateLoading: "현재 환율을 불러오는 중입니다.",
-    rateLoaded: "자동 조회된 일일 기준환율입니다. 은행의 실시간 매매환율과 차이가 날 수 있습니다.",
+    rateLoaded:
+      "ECB 일일 기준환율을 Frankfurter로 조회했습니다. 은행의 실시간 매매환율과 차이가 날 수 있습니다.",
     rateFailed: "자동 조회에 실패해 저장된 기본 환율을 사용합니다. 직접 수정할 수 있습니다.",
     salaryMatched: "현재 환율로 일본 급여를 같은 가치에 맞췄습니다.",
     exchangeAsOf: "기준일 {date}",
@@ -114,10 +115,10 @@ const translations = {
     invalidTaxFree: "비과세액은 월 세전 급여를 넘을 수 없습니다.",
     ruleVersion: "적용 모델",
     resultCaveat: "참고용 예상치 · 실제 급여명세와 다를 수 있음",
-    startingTitle: "한국·일본 초봉 참고 비교",
+    startingTitle: "한국·일본 초봉 시나리오 비교",
     startingDescription:
-      "공개 조사에서 확인되는 대졸 초임 참고치를 현재 환율로 비교합니다. 조사 기준과 연도가 달라 단순 참고용입니다.",
-    koreaStarting: "한국 대졸 초임",
+      "한국은 연 3,600만원 가정값, 일본은 후생노동성 공개 통계 참고치를 현재 환율로 비교합니다. 동일 조사 간 비교가 아닙니다.",
+    koreaStarting: "한국 가정 초봉",
     japanStarting: "일본 대졸 초임",
     convertedAnnual: "현재 환율 연 환산",
     surveyBasis: "조사 기준",
@@ -171,7 +172,8 @@ const translations = {
     manualRate: "ユーザー指定為替",
     fallbackRate: "基本為替",
     rateLoading: "現在の為替を取得しています。",
-    rateLoaded: "自動取得した日次参考為替です。銀行のリアルタイム売買レートとは異なる場合があります。",
+    rateLoaded:
+      "ECBの日次参考為替をFrankfurter経由で取得しました。銀行のリアルタイム売買レートとは異なる場合があります。",
     rateFailed: "自動取得に失敗したため保存済みの基本為替を使用します。手動で変更できます。",
     salaryMatched: "現在の為替で日本の給与を同じ価値に合わせました。",
     exchangeAsOf: "基準日 {date}",
@@ -255,10 +257,10 @@ const translations = {
     invalidTaxFree: "非課税額は月の額面給与を超えることができません。",
     ruleVersion: "適用モデル",
     resultCaveat: "参考用の予想値・実際の給与明細とは異なる場合があります",
-    startingTitle: "韓国・日本の初任給参考比較",
+    startingTitle: "韓国・日本の初任給シナリオ比較",
     startingDescription:
-      "公開調査の大卒初任給参考値を現在の為替で比較します。調査基準と年度が異なるため参考値です。",
-    koreaStarting: "韓国の大卒初任給",
+      "韓国は年3,600万ウォンの仮定値、日本は厚生労働省の公開統計参考値を現在の為替で比較します。同一調査の比較ではありません。",
+    koreaStarting: "韓国の仮定初任給",
     japanStarting: "日本の大卒初任給",
     convertedAnnual: "現在為替の年換算",
     surveyBasis: "調査基準",
@@ -333,6 +335,7 @@ const elements = {
   exchangeStatus: $("#exchange-status"),
   oneJpyRate: $("#one-jpy-rate"),
   oneKrwRate: $("#one-krw-rate"),
+  thousandKrwRate: $("#thousand-krw-rate"),
   exchangeTimestamp: $("#exchange-timestamp"),
   exchangeSourceLink: $("#exchange-source-link"),
   comparisonSummary: $("#comparison-summary"),
@@ -593,8 +596,8 @@ function renderStartingSalary(inputs) {
         <div class="starting-card-head"><span>KR</span><h3>${t("koreaStarting")}</h3></div>
         <strong>${formatMoney(krAnnual, "KRW")}</strong>
         <div class="starting-track"><i style="--bar-width:${(krAnnual / max) * 100}%"></i></div>
-        <p>${STARTING_SALARY.korea[labelKey]} · ${STARTING_SALARY.korea.year}</p>
-        <a href="${STARTING_SALARY.korea.sourceUrl}" target="_blank" rel="noreferrer">${STARTING_SALARY.korea.sourceName}</a>
+        <p>${STARTING_SALARY.korea[labelKey]}</p>
+        <small class="scenario-source">${STARTING_SALARY.korea.sourceName}</small>
       </article>
       <article class="starting-card starting-card--jp">
         <div class="starting-card-head"><span>JP</span><h3>${t("japanStarting")}</h3></div>
@@ -677,6 +680,7 @@ function renderExchangeDetails() {
   const rate = Math.max(1, Number(elements.exchangeRate.value) || RULES.exchange.krwPer100Jpy);
   elements.oneJpyRate.textContent = `${formatNumber(rate / 100, 4)} KRW`;
   elements.oneKrwRate.textContent = `${formatNumber(100 / rate, 6)} JPY`;
+  elements.thousandKrwRate.textContent = `${formatNumber(100000 / rate, 2)} JPY`;
   elements.exchangeSourceLink.hidden = state.exchange.mode === "manual";
 
   if (state.exchange.mode === "auto") {

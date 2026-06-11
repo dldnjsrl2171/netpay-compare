@@ -14,7 +14,7 @@ export async function fetchCurrentExchangeRate(signal) {
   return {
     krwPer100Jpy: rate * 100,
     date: data.date || new Date().toISOString().slice(0, 10),
-    source: "Frankfurter",
+    source: "European Central Bank via Frankfurter",
     sourceUrl: SOURCES.exchange,
   };
 }
