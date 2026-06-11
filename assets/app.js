@@ -20,6 +20,9 @@ const translations = {
     tabKr: "한국",
     tabJp: "일본",
     tabCompare: "한·일 비교",
+    estimateWarningTitle: "이 결과는 예상값입니다",
+    estimateWarningBody:
+      "실제 실수령액은 원천징수표, 보험 등급, 지역, 가족공제와 회사 처리 방식에 따라 달라질 수 있습니다.",
     exchangeKicker: "현재 환율",
     refreshRate: "현재 환율 다시 불러오기",
     matchSalary: "일본 급여를 같은 가치로 맞추기",
@@ -27,9 +30,13 @@ const translations = {
     manualRate: "사용자 지정 환율",
     fallbackRate: "기본 환율",
     rateLoading: "현재 환율을 불러오는 중입니다.",
-    rateLoaded: "Frankfurter 기준 {date} · 자동 환율",
-    rateFailed: "자동 조회에 실패해 기본 환율을 사용합니다. 직접 수정할 수 있습니다.",
+    rateLoaded: "자동 조회된 일일 기준환율입니다. 은행의 실시간 매매환율과 차이가 날 수 있습니다.",
+    rateFailed: "자동 조회에 실패해 저장된 기본 환율을 사용합니다. 직접 수정할 수 있습니다.",
     salaryMatched: "현재 환율로 일본 급여를 같은 가치에 맞췄습니다.",
+    exchangeAsOf: "기준일 {date}",
+    exchangeManualAsOf: "사용자가 직접 입력한 환율",
+    exchangeFallbackAsOf: "저장된 기본 환율 · 기준일 {date}",
+    mobileSwipeHint: "좌우로 밀어서 한국과 일본을 비교하세요 →",
     korea: "대한민국",
     japan: "일본",
     salary: "세전 급여",
@@ -106,6 +113,7 @@ const translations = {
     invalidSalary: "0보다 큰 급여를 입력해 주세요.",
     invalidTaxFree: "비과세액은 월 세전 급여를 넘을 수 없습니다.",
     ruleVersion: "적용 모델",
+    resultCaveat: "참고용 예상치 · 실제 급여명세와 다를 수 있음",
     startingTitle: "한국·일본 초봉 참고 비교",
     startingDescription:
       "공개 조사에서 확인되는 대졸 초임 참고치를 현재 환율로 비교합니다. 조사 기준과 연도가 달라 단순 참고용입니다.",
@@ -153,6 +161,9 @@ const translations = {
     tabKr: "韓国",
     tabJp: "日本",
     tabCompare: "韓日比較",
+    estimateWarningTitle: "この結果は予想値です",
+    estimateWarningBody:
+      "実際の手取り額は源泉徴収表、保険等級、地域、扶養控除、会社の処理方法により異なります。",
     exchangeKicker: "現在の為替",
     refreshRate: "現在の為替を再取得",
     matchSalary: "日本の給与を同価値に合わせる",
@@ -160,9 +171,13 @@ const translations = {
     manualRate: "ユーザー指定為替",
     fallbackRate: "基本為替",
     rateLoading: "現在の為替を取得しています。",
-    rateLoaded: "Frankfurter基準 {date}・自動為替",
-    rateFailed: "自動取得に失敗したため基本為替を使用します。手動で変更できます。",
+    rateLoaded: "自動取得した日次参考為替です。銀行のリアルタイム売買レートとは異なる場合があります。",
+    rateFailed: "自動取得に失敗したため保存済みの基本為替を使用します。手動で変更できます。",
     salaryMatched: "現在の為替で日本の給与を同じ価値に合わせました。",
+    exchangeAsOf: "基準日 {date}",
+    exchangeManualAsOf: "ユーザーが直接入力した為替",
+    exchangeFallbackAsOf: "保存済み基本為替・基準日 {date}",
+    mobileSwipeHint: "左右にスワイプして韓国と日本を比較 →",
     korea: "韓国",
     japan: "日本",
     salary: "額面給与",
@@ -239,6 +254,7 @@ const translations = {
     invalidSalary: "0より大きい給与額を入力してください。",
     invalidTaxFree: "非課税額は月の額面給与を超えることができません。",
     ruleVersion: "適用モデル",
+    resultCaveat: "参考用の予想値・実際の給与明細とは異なる場合があります",
     startingTitle: "韓国・日本の初任給参考比較",
     startingDescription:
       "公開調査の大卒初任給参考値を現在の為替で比較します。調査基準と年度が異なるため参考値です。",
@@ -315,9 +331,14 @@ const elements = {
   jpCompanyRetirement: $("#jp-company-retirement"),
   exchangeRate: $("#exchange-rate"),
   exchangeStatus: $("#exchange-status"),
+  oneJpyRate: $("#one-jpy-rate"),
+  oneKrwRate: $("#one-krw-rate"),
+  exchangeTimestamp: $("#exchange-timestamp"),
+  exchangeSourceLink: $("#exchange-source-link"),
   comparisonSummary: $("#comparison-summary"),
   comparisonContent: $("#comparison-content"),
   calculatorGrid: $("#calculator-grid"),
+  mobileSwipeHint: $(".mobile-swipe-hint"),
   startingSalaryChart: $("#starting-salary-chart"),
   ratesContent: $("#rates-content"),
   copyStatus: $("#copy-status"),
@@ -456,6 +477,7 @@ function renderResult(country, result) {
       <span>${t("annualNet")} ${formatMoney(result.annualNet, result.currency)}</span>
       <span>${t("deductionRate")} ${result.rate.toFixed(1)}%</span>
     </div>
+    <p class="result-caveat">${t("resultCaveat")}</p>
     <p class="rule-version">${t("ruleVersion")}: ${result.ruleVersion}</p>
     <dl class="deduction-list">${deductions}</dl>
   `;
@@ -651,6 +673,23 @@ function renderExchangeStatus(message) {
   elements.exchangeStatus.dataset.mode = state.exchange.mode;
 }
 
+function renderExchangeDetails() {
+  const rate = Math.max(1, Number(elements.exchangeRate.value) || RULES.exchange.krwPer100Jpy);
+  elements.oneJpyRate.textContent = `${formatNumber(rate / 100, 4)} KRW`;
+  elements.oneKrwRate.textContent = `${formatNumber(100 / rate, 6)} JPY`;
+  elements.exchangeSourceLink.hidden = state.exchange.mode === "manual";
+
+  if (state.exchange.mode === "auto") {
+    elements.exchangeTimestamp.textContent = t("exchangeAsOf", { date: state.exchange.date });
+  } else if (state.exchange.mode === "manual") {
+    elements.exchangeTimestamp.textContent = t("exchangeManualAsOf");
+  } else {
+    elements.exchangeTimestamp.textContent = t("exchangeFallbackAsOf", {
+      date: state.exchange.date,
+    });
+  }
+}
+
 function matchJapanSalary(showStatus = true) {
   const inputs = readInputs();
   const krMonthly = monthlyAmount(inputs.kr.salary, inputs.kr.period);
@@ -669,7 +708,8 @@ async function refreshExchangeRate({ matchInitial = false } = {}) {
     const rate = await fetchCurrentExchangeRate();
     elements.exchangeRate.value = rate.krwPer100Jpy.toFixed(2);
     state.exchange = { mode: "auto", date: rate.date, source: rate.source };
-    renderExchangeStatus(t("rateLoaded", { date: rate.date }));
+    renderExchangeStatus(t("rateLoaded"));
+    renderExchangeDetails();
     if (matchInitial && state.jpSalaryIsMatched) matchJapanSalary(false);
     calculateAndRender();
   } catch {
@@ -679,6 +719,7 @@ async function refreshExchangeRate({ matchInitial = false } = {}) {
       source: "static",
     };
     renderExchangeStatus(t("rateFailed"));
+    renderExchangeDetails();
     calculateAndRender();
   }
 }
@@ -700,7 +741,7 @@ function applyLanguage(language) {
   formatInput(elements.salary.kr);
   formatInput(elements.salary.jp);
   if (state.exchange.mode === "auto") {
-    renderExchangeStatus(t("rateLoaded", { date: state.exchange.date }));
+    renderExchangeStatus(t("rateLoaded"));
   } else if (state.exchange.mode === "fallback") {
     renderExchangeStatus(t("rateFailed"));
   } else if (state.exchange.mode === "manual") {
@@ -708,6 +749,7 @@ function applyLanguage(language) {
   } else if (state.exchange.mode === "loading") {
     renderExchangeStatus(t("rateLoading"));
   }
+  renderExchangeDetails();
   renderRates();
   calculateAndRender();
 }
@@ -721,6 +763,7 @@ function setTab(tab) {
   elements.panels.jp.classList.toggle("is-hidden", tab === "kr");
   elements.comparisonSummary.classList.toggle("is-hidden", tab !== "compare");
   elements.calculatorGrid.classList.toggle("is-single", tab !== "compare");
+  elements.mobileSwipeHint.hidden = tab !== "compare";
 }
 
 function shareParams() {
@@ -840,6 +883,7 @@ elements.salary.jp.addEventListener("input", () => {
 elements.exchangeRate.addEventListener("input", () => {
   state.exchange.mode = "manual";
   renderExchangeStatus(t("manualRate"));
+  renderExchangeDetails();
 });
 
 $("#refresh-rate").addEventListener("click", () => refreshExchangeRate());
@@ -856,6 +900,7 @@ setTab(state.tab);
 applyLanguage(state.language);
 if (hasSharedValues) {
   renderExchangeStatus(t("manualRate"));
+  renderExchangeDetails();
 } else {
   refreshExchangeRate({ matchInitial: true });
 }
