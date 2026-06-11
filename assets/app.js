@@ -37,7 +37,11 @@ const translations = {
     exchangeAsOf: "기준일 {date}",
     exchangeManualAsOf: "사용자가 직접 입력한 환율",
     exchangeFallbackAsOf: "저장된 기본 환율 · 기준일 {date}",
-    mobileSwipeHint: "좌우로 밀어서 한국과 일본을 비교하세요 →",
+    mobileSwipeHint: "좌우로 밀어서 비교하세요",
+    swipeKorea: "한국 1 / 2",
+    swipeJapan: "일본 2 / 2",
+    swipePrevLabel: "한국 카드로 이동",
+    swipeNextLabel: "일본 카드로 이동",
     korea: "대한민국",
     japan: "일본",
     salary: "세전 급여",
@@ -179,7 +183,11 @@ const translations = {
     exchangeAsOf: "基準日 {date}",
     exchangeManualAsOf: "ユーザーが直接入力した為替",
     exchangeFallbackAsOf: "保存済み基本為替・基準日 {date}",
-    mobileSwipeHint: "左右にスワイプして韓国と日本を比較 →",
+    mobileSwipeHint: "左右にスワイプして比較",
+    swipeKorea: "韓国 1 / 2",
+    swipeJapan: "日本 2 / 2",
+    swipePrevLabel: "韓国カードへ移動",
+    swipeNextLabel: "日本カードへ移動",
     korea: "韓国",
     japan: "日本",
     salary: "額面給与",
@@ -341,7 +349,11 @@ const elements = {
   comparisonSummary: $("#comparison-summary"),
   comparisonContent: $("#comparison-content"),
   calculatorGrid: $("#calculator-grid"),
-  mobileSwipeHint: $(".mobile-swipe-hint"),
+  mobileSwipeGuide: $(".mobile-swipe-guide"),
+  swipePosition: $("#swipe-position"),
+  swipePrev: $("#swipe-prev"),
+  swipeNext: $("#swipe-next"),
+  swipeDots: document.querySelectorAll(".swipe-dots b"),
   startingSalaryChart: $("#starting-salary-chart"),
   ratesContent: $("#rates-content"),
   copyStatus: $("#copy-status"),
@@ -740,6 +752,8 @@ function applyLanguage(language) {
   document.querySelectorAll("[data-language]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   });
+  elements.swipePrev.setAttribute("aria-label", t("swipePrevLabel"));
+  elements.swipeNext.setAttribute("aria-label", t("swipeNextLabel"));
   document.title = t("metaTitle");
   $("#meta-description").content = t("metaDescription");
   formatInput(elements.salary.kr);
@@ -756,6 +770,7 @@ function applyLanguage(language) {
   renderExchangeDetails();
   renderRates();
   calculateAndRender();
+  updateSwipeGuide();
 }
 
 function setTab(tab) {
@@ -767,7 +782,27 @@ function setTab(tab) {
   elements.panels.jp.classList.toggle("is-hidden", tab === "kr");
   elements.comparisonSummary.classList.toggle("is-hidden", tab !== "compare");
   elements.calculatorGrid.classList.toggle("is-single", tab !== "compare");
-  elements.mobileSwipeHint.hidden = tab !== "compare";
+  elements.mobileSwipeGuide.hidden = tab !== "compare";
+  if (tab === "compare") window.requestAnimationFrame(updateSwipeGuide);
+}
+
+function updateSwipeGuide() {
+  const jpStart = elements.panels.jp.offsetLeft;
+  const onJapan = elements.calculatorGrid.scrollLeft >= jpStart / 2;
+  elements.swipePosition.textContent = t(onJapan ? "swipeJapan" : "swipeKorea");
+  elements.swipeDots.forEach((dot, index) => {
+    dot.classList.toggle("is-active", index === (onJapan ? 1 : 0));
+  });
+  elements.swipePrev.disabled = !onJapan;
+  elements.swipeNext.disabled = onJapan;
+}
+
+function scrollToCountry(country) {
+  elements.panels[country].scrollIntoView({
+    behavior: "smooth",
+    block: "nearest",
+    inline: "start",
+  });
 }
 
 function shareParams() {
@@ -867,6 +902,12 @@ document.querySelectorAll("[data-language]").forEach((button) => {
 document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => setTab(button.dataset.tab));
 });
+
+elements.calculatorGrid.addEventListener("scroll", () => {
+  window.requestAnimationFrame(updateSwipeGuide);
+});
+elements.swipePrev.addEventListener("click", () => scrollToCountry("kr"));
+elements.swipeNext.addEventListener("click", () => scrollToCountry("jp"));
 
 document.querySelectorAll("input, select").forEach((input) => {
   input.addEventListener("input", calculateAndRender);
