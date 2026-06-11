@@ -9,6 +9,7 @@ const translations = {
     navCalculator: "계산기",
     navStarting: "초봉 비교",
     navRates: "세율 근거",
+    navAbout: "사이트 소개",
     heroTitle: "한국과 일본,<br><em>실제로 받는 월급</em>은 얼마일까요?",
     heroDescription:
       "세금과 사회보험을 제외한 예상 실수령액과 양국의 추가 제도 차이를 한 화면에서 확인하세요.",
@@ -147,6 +148,17 @@ const translations = {
     methodThreeTitle: "후루사토는 현금 수익이 아님",
     methodThreeBody:
       "세금을 기부 형태로 먼저 내는 구조이며, 답례품 가치만 별도 참고 효과로 표시합니다.",
+    trustTitle: "투명하게 운영합니다",
+    trustDescription:
+      "계산 기준과 출처, 개인정보 처리 방식, 운영자 연락처를 공개하고 오류 제보를 반영합니다.",
+    aboutLink: "사이트 소개",
+    aboutLinkDescription: "서비스 목적과 계산·출처 관리 원칙",
+    privacyLink: "개인정보처리방침",
+    privacyLinkDescription: "입력값, 쿠키와 광고 데이터 처리 안내",
+    termsLink: "이용약관",
+    termsLinkDescription: "예상 계산 결과의 이용 범위와 책임",
+    contactLink: "문의 및 오류 제보",
+    contactLinkDescription: "계산 오류, 출처 정정, 권리 침해 신고",
     disclaimer:
       "본 결과는 2026년 공개 요율을 이용한 예상값이며 세무·법률 자문이 아닙니다.",
     metaTitle: "한일 실수령 비교 | 한국·일본 월급 계산기",
@@ -159,6 +171,7 @@ const translations = {
     navCalculator: "計算機",
     navStarting: "初任給比較",
     navRates: "料率根拠",
+    navAbout: "サイト紹介",
     heroTitle: "韓国と日本、<br><em>実際の手取り</em>はいくら？",
     heroDescription:
       "税金と社会保険料を差し引いた予想手取り額と、両国の追加制度の違いを一画面で確認できます。",
@@ -297,6 +310,17 @@ const translations = {
     methodThreeTitle: "ふるさと納税は現金収益ではない",
     methodThreeBody:
       "税金を寄附として先に納める制度で、返礼品価値のみを別の参考効果として表示します。",
+    trustTitle: "透明性を大切に運営します",
+    trustDescription:
+      "計算基準と出典、個人情報の取扱い、運営者の連絡先を公開し、誤りの報告を反映します。",
+    aboutLink: "サイト紹介",
+    aboutLinkDescription: "サービスの目的、計算方法、出典管理の方針",
+    privacyLink: "プライバシーポリシー",
+    privacyLinkDescription: "入力値、Cookie、広告データの取扱い",
+    termsLink: "利用規約",
+    termsLinkDescription: "予想計算結果の利用範囲と責任",
+    contactLink: "お問い合わせ・誤りの報告",
+    contactLinkDescription: "計算の誤り、出典訂正、権利侵害の申告",
     disclaimer:
       "本結果は2026年の公開料率を用いた予想値であり、税務・法律上の助言ではありません。",
     metaTitle: "韓日手取り比較 | 韓国・日本給与計算機",

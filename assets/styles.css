@@ -1111,7 +1111,8 @@ summary {
 
 .starting-salary,
 .rates-section,
-.information {
+.information,
+.trust-section {
   padding: 100px 0 0;
 }
 
@@ -1270,7 +1271,6 @@ summary {
 .information {
   display: grid;
   gap: 34px;
-  padding-bottom: 100px;
 }
 
 .information-grid {
@@ -1309,12 +1309,60 @@ summary {
   line-height: 1.7;
 }
 
+.trust-section {
+  padding-bottom: 100px;
+}
+
+.trust-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.trust-grid a {
+  display: grid;
+  gap: 8px;
+  min-height: 122px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.85);
+  text-decoration: none;
+}
+
+.trust-grid a:hover {
+  border-color: var(--ink);
+}
+
+.trust-grid strong {
+  font-family: Georgia, "Noto Serif KR", "Noto Serif JP", serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.trust-grid span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
 footer {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 28px 0 40px;
   border-top: 1px solid var(--ink);
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.footer-nav a {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-underline-offset: 3px;
 }
 
 footer p {
@@ -1415,7 +1463,8 @@ footer p {
 
   .gap-cards,
   .starting-bars,
-  .rates-grid {
+  .rates-grid,
+  .trust-grid {
     grid-template-columns: 1fr 1fr;
   }
 
