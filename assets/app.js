@@ -117,8 +117,11 @@ const translations = {
     startingTitle: "한국·일본 초봉 시나리오 비교",
     startingDescription:
       "한국은 연 3,600만원 가정값, 일본은 후생노동성 공개 통계 참고치를 현재 환율로 비교합니다. 동일 조사 간 비교가 아닙니다.",
+    koreaStartingInput: "한국 연 초봉 가정값",
+    koreaStartingHint: "공식 통계가 아닌 비교용 기본값이며 직접 변경할 수 있습니다.",
     koreaStarting: "한국 가정 초봉",
     japanStarting: "일본 대졸 초임",
+    monthlyEquivalent: "월 환산",
     convertedAnnual: "현재 환율 연 환산",
     surveyBasis: "조사 기준",
     ratesTitle: "어떤 세율을 적용했나요?",
@@ -258,8 +261,11 @@ const translations = {
     startingTitle: "韓国・日本の初任給シナリオ比較",
     startingDescription:
       "韓国は年3,600万ウォンの仮定値、日本は厚生労働省の公開統計参考値を現在の為替で比較します。同一調査の比較ではありません。",
+    koreaStartingInput: "韓国の年間初任給仮定値",
+    koreaStartingHint: "公式統計ではない比較用の初期値で、直接変更できます。",
     koreaStarting: "韓国の仮定初任給",
     japanStarting: "日本の大卒初任給",
+    monthlyEquivalent: "月額換算",
     convertedAnnual: "現在為替の年換算",
     surveyBasis: "調査基準",
     ratesTitle: "どの料率を適用していますか？",
@@ -341,6 +347,7 @@ const elements = {
   calculatorGrid: $("#calculator-grid"),
   mobileSwipeToast: $("#mobile-swipe-toast"),
   startingSalaryChart: $("#starting-salary-chart"),
+  krStartingSalary: $("#kr-starting-salary"),
   ratesContent: $("#rates-content"),
   copyStatus: $("#copy-status"),
 };
@@ -583,7 +590,8 @@ function renderComparison(inputs) {
 }
 
 function renderStartingSalary(inputs) {
-  const krAnnual = STARTING_SALARY.korea.annual;
+  const krAnnual =
+    Math.max(0, Number(elements.krStartingSalary.value)) || STARTING_SALARY.korea.annual;
   const jpAnnual = STARTING_SALARY.japan.monthly * 12;
   const jpAnnualKrw = (jpAnnual * inputs.exchangeRate) / 100;
   const max = Math.max(krAnnual, jpAnnualKrw);
@@ -594,6 +602,7 @@ function renderStartingSalary(inputs) {
       <article class="starting-card">
         <div class="starting-card-head"><span>KR</span><h3>${t("koreaStarting")}</h3></div>
         <strong>${formatMoney(krAnnual, "KRW")}</strong>
+        <small>${t("monthlyEquivalent")}: ${formatMoney(krAnnual / 12, "KRW")}</small>
         <div class="starting-track"><i style="--bar-width:${(krAnnual / max) * 100}%"></i></div>
         <p>${STARTING_SALARY.korea[labelKey]}</p>
         <small class="scenario-source">${STARTING_SALARY.korea.sourceName}</small>
@@ -812,6 +821,7 @@ function shareParams() {
     donationLimit: String(input.jp.furusatoLimit),
     gift: String(input.jp.furusatoGiftValue),
     jpRetirement: String(input.jp.companyRetirement),
+    krStarting: String(Number(elements.krStartingSalary.value) || STARTING_SALARY.korea.annual),
     rate: String(input.exchangeRate),
   });
 }
@@ -841,6 +851,7 @@ function loadSharedValues() {
   set(elements.jpFurusatoLimit, "donationLimit");
   set(elements.jpGiftValue, "gift");
   set(elements.jpCompanyRetirement, "jpRetirement");
+  set(elements.krStartingSalary, "krStarting");
   set(elements.exchangeRate, "rate");
   const mode = params.get("mode");
   if (["kr", "jp", "compare"].includes(mode)) state.tab = mode;
