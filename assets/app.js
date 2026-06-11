@@ -37,11 +37,7 @@ const translations = {
     exchangeAsOf: "기준일 {date}",
     exchangeManualAsOf: "사용자가 직접 입력한 환율",
     exchangeFallbackAsOf: "저장된 기본 환율 · 기준일 {date}",
-    mobileSwipeHint: "좌우로 밀어서 비교하세요",
-    swipeKorea: "한국 1 / 2",
-    swipeJapan: "일본 2 / 2",
-    swipePrevLabel: "한국 카드로 이동",
-    swipeNextLabel: "일본 카드로 이동",
+    mobileSwipeHint: "좌우로 스크롤해서 비교 확인",
     korea: "대한민국",
     japan: "일본",
     salary: "세전 급여",
@@ -182,11 +178,7 @@ const translations = {
     exchangeAsOf: "基準日 {date}",
     exchangeManualAsOf: "ユーザーが直接入力した為替",
     exchangeFallbackAsOf: "保存済み基本為替・基準日 {date}",
-    mobileSwipeHint: "左右にスワイプして比較",
-    swipeKorea: "韓国 1 / 2",
-    swipeJapan: "日本 2 / 2",
-    swipePrevLabel: "韓国カードへ移動",
-    swipeNextLabel: "日本カードへ移動",
+    mobileSwipeHint: "左右にスクロールして比較",
     korea: "韓国",
     japan: "日本",
     salary: "額面給与",
@@ -347,11 +339,7 @@ const elements = {
   comparisonSummary: $("#comparison-summary"),
   comparisonContent: $("#comparison-content"),
   calculatorGrid: $("#calculator-grid"),
-  mobileSwipeGuide: $(".mobile-swipe-guide"),
-  swipePosition: $("#swipe-position"),
-  swipePrev: $("#swipe-prev"),
-  swipeNext: $("#swipe-next"),
-  swipeDots: document.querySelectorAll(".swipe-dots b"),
+  mobileSwipeToast: $("#mobile-swipe-toast"),
   startingSalaryChart: $("#starting-salary-chart"),
   ratesContent: $("#rates-content"),
   copyStatus: $("#copy-status"),
@@ -367,6 +355,8 @@ const state = {
     source: "static",
   },
   jpSalaryIsMatched: true,
+  swipeHintDismissed: false,
+  swipeHintShownAtY: 0,
 };
 
 function detectLanguage() {
@@ -749,8 +739,6 @@ function applyLanguage(language) {
   document.querySelectorAll("[data-language]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   });
-  elements.swipePrev.setAttribute("aria-label", t("swipePrevLabel"));
-  elements.swipeNext.setAttribute("aria-label", t("swipeNextLabel"));
   document.title = t("metaTitle");
   $("#meta-description").content = t("metaDescription");
   formatInput(elements.salary.kr);
@@ -767,7 +755,6 @@ function applyLanguage(language) {
   renderExchangeDetails();
   renderRates();
   calculateAndRender();
-  updateSwipeGuide();
 }
 
 function setTab(tab) {
@@ -779,27 +766,30 @@ function setTab(tab) {
   elements.panels.jp.classList.toggle("is-hidden", tab === "kr");
   elements.comparisonSummary.classList.toggle("is-hidden", tab !== "compare");
   elements.calculatorGrid.classList.toggle("is-single", tab !== "compare");
-  elements.mobileSwipeGuide.hidden = tab !== "compare";
-  if (tab === "compare") window.requestAnimationFrame(updateSwipeGuide);
+  if (tab !== "compare") hideSwipeToast();
 }
 
-function updateSwipeGuide() {
-  const jpStart = elements.panels.jp.offsetLeft;
-  const onJapan = elements.calculatorGrid.scrollLeft >= jpStart / 2;
-  elements.swipePosition.textContent = t(onJapan ? "swipeJapan" : "swipeKorea");
-  elements.swipeDots.forEach((dot, index) => {
-    dot.classList.toggle("is-active", index === (onJapan ? 1 : 0));
-  });
-  elements.swipePrev.disabled = !onJapan;
-  elements.swipeNext.disabled = onJapan;
+function showSwipeToast() {
+  if (
+    state.swipeHintDismissed ||
+    state.tab !== "compare" ||
+    !window.matchMedia("(max-width: 767px)").matches
+  ) {
+    return;
+  }
+  state.swipeHintShownAtY = window.scrollY;
+  elements.mobileSwipeToast.hidden = false;
+  window.requestAnimationFrame(() => elements.mobileSwipeToast.classList.add("is-visible"));
 }
 
-function scrollToCountry(country) {
-  elements.panels[country].scrollIntoView({
-    behavior: "smooth",
-    block: "nearest",
-    inline: "start",
-  });
+function hideSwipeToast({ dismiss = false } = {}) {
+  if (dismiss) state.swipeHintDismissed = true;
+  elements.mobileSwipeToast.classList.remove("is-visible");
+  window.setTimeout(() => {
+    if (!elements.mobileSwipeToast.classList.contains("is-visible")) {
+      elements.mobileSwipeToast.hidden = true;
+    }
+  }, 180);
 }
 
 function shareParams() {
@@ -900,11 +890,37 @@ document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => setTab(button.dataset.tab));
 });
 
-elements.calculatorGrid.addEventListener("scroll", () => {
-  window.requestAnimationFrame(updateSwipeGuide);
-});
-elements.swipePrev.addEventListener("click", () => scrollToCountry("kr"));
-elements.swipeNext.addEventListener("click", () => scrollToCountry("jp"));
+elements.calculatorGrid.addEventListener(
+  "scroll",
+  () => {
+    if (Math.abs(elements.calculatorGrid.scrollLeft) > 8) {
+      hideSwipeToast({ dismiss: true });
+    }
+  },
+  { passive: true },
+);
+
+const swipeHintObserver = new IntersectionObserver(
+  ([entry]) => {
+    if (entry.isIntersecting) showSwipeToast();
+    else hideSwipeToast();
+  },
+  { threshold: 0.22 },
+);
+swipeHintObserver.observe(elements.calculatorGrid);
+
+window.addEventListener(
+  "scroll",
+  () => {
+    if (
+      elements.mobileSwipeToast.classList.contains("is-visible") &&
+      Math.abs(window.scrollY - state.swipeHintShownAtY) > 24
+    ) {
+      hideSwipeToast({ dismiss: true });
+    }
+  },
+  { passive: true },
+);
 
 document.querySelectorAll("input, select").forEach((input) => {
   input.addEventListener("input", calculateAndRender);

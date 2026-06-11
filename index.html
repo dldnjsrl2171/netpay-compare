@@ -119,17 +119,10 @@
           </div>
         </section>
 
-        <div class="mobile-swipe-guide" aria-label="모바일 비교 카드 이동 안내">
-          <button type="button" id="swipe-prev" aria-label="한국 카드로 이동">←</button>
-          <div>
-            <strong data-i18n="mobileSwipeHint">좌우로 밀어서 비교하세요</strong>
-            <span id="swipe-position">한국 1 / 2</span>
-            <i class="swipe-dots" aria-hidden="true">
-              <b class="is-active"></b>
-              <b></b>
-            </i>
-          </div>
-          <button type="button" id="swipe-next" aria-label="일본 카드로 이동">→</button>
+        <div class="mobile-swipe-toast" id="mobile-swipe-toast" hidden aria-live="polite">
+          <span aria-hidden="true">←</span>
+          <strong data-i18n="mobileSwipeHint">좌우로 스크롤해서 비교 확인</strong>
+          <span aria-hidden="true">→</span>
         </div>
 
         <div class="calculator-grid" id="calculator-grid">

@@ -444,76 +444,48 @@ footer {
   font-weight: 800;
 }
 
-.mobile-swipe-guide {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 12px;
-  padding: 10px;
-  border: 1px solid var(--ink);
-  border-radius: 12px;
-  color: var(--ink);
-  background: var(--accent);
-  box-shadow: 0 6px 0 rgba(23, 32, 29, 0.13);
-}
-
-.mobile-swipe-guide[hidden] {
+.mobile-swipe-toast[hidden] {
   display: none;
 }
 
-.mobile-swipe-guide > button {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
+.mobile-swipe-toast {
+  position: fixed;
+  z-index: 90;
+  top: 84px;
+  left: 50%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  min-height: 48px;
+  padding: 0 17px;
   border: 1px solid var(--ink);
-  border-radius: 50%;
-  color: var(--white);
-  background: var(--ink);
-  font-size: 1.2rem;
-  font-weight: 900;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 0 8px 22px rgba(23, 32, 29, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -12px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 
-.mobile-swipe-guide > button:disabled {
-  opacity: 0.3;
-  cursor: default;
+.mobile-swipe-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
-.mobile-swipe-guide > div {
-  display: grid;
-  gap: 3px;
-  text-align: center;
-}
-
-.mobile-swipe-guide strong {
+.mobile-swipe-toast strong {
   font-size: 0.78rem;
 }
 
-.mobile-swipe-guide span {
-  font-size: 0.67rem;
-  font-weight: 750;
-}
-
-.swipe-dots {
-  display: flex;
-  gap: 5px;
-  justify-content: center;
-  margin-top: 3px;
-}
-
-.swipe-dots b {
-  width: 6px;
-  height: 6px;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: transparent;
-}
-
-.swipe-dots b.is-active {
-  width: 18px;
-  border-radius: 999px;
-  background: var(--ink);
+.mobile-swipe-toast span {
+  font-size: 1rem;
+  font-weight: 900;
+  animation: horizontal-hint 850ms ease-in-out infinite alternate;
 }
 
 .calculator-grid {
@@ -1290,7 +1262,7 @@ footer p {
     padding: 34px;
   }
 
-  .mobile-swipe-guide {
+  .mobile-swipe-toast {
     display: none;
   }
 
@@ -1414,5 +1386,15 @@ footer p {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes horizontal-hint {
+  from {
+    transform: translateX(-2px);
+  }
+
+  to {
+    transform: translateX(2px);
   }
 }
