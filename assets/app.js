@@ -363,7 +363,6 @@ const state = {
   },
   jpSalaryIsMatched: true,
   swipeHintDismissed: false,
-  swipeHintShownAtY: 0,
 };
 
 function detectLanguage() {
@@ -786,7 +785,6 @@ function showSwipeToast() {
   ) {
     return;
   }
-  state.swipeHintShownAtY = window.scrollY;
   elements.mobileSwipeToast.hidden = false;
   window.requestAnimationFrame(() => elements.mobileSwipeToast.classList.add("is-visible"));
 }
@@ -916,22 +914,12 @@ const swipeHintObserver = new IntersectionObserver(
     if (entry.isIntersecting) showSwipeToast();
     else hideSwipeToast();
   },
-  { threshold: 0.22 },
+  {
+    rootMargin: "35% 0px 35% 0px",
+    threshold: 0.01,
+  },
 );
 swipeHintObserver.observe(elements.calculatorGrid);
-
-window.addEventListener(
-  "scroll",
-  () => {
-    if (
-      elements.mobileSwipeToast.classList.contains("is-visible") &&
-      Math.abs(window.scrollY - state.swipeHintShownAtY) > 24
-    ) {
-      hideSwipeToast({ dismiss: true });
-    }
-  },
-  { passive: true },
-);
 
 document.querySelectorAll("input, select").forEach((input) => {
   input.addEventListener("input", calculateAndRender);
