@@ -24,6 +24,7 @@ const translations = {
     estimateWarningBody:
       "실제 실수령액은 원천징수표, 보험 등급, 지역, 가족공제와 회사 처리 방식에 따라 달라질 수 있습니다.",
     exchangeKicker: "현재 환율",
+    exchangeDirectionLabel: "환율 입력 방향",
     refreshRate: "현재 환율 다시 불러오기",
     matchSalary: "일본 급여를 같은 가치로 맞추기",
     autoRate: "자동 환율",
@@ -173,6 +174,7 @@ const translations = {
     estimateWarningBody:
       "実際の手取り額は源泉徴収表、保険等級、地域、扶養控除、会社の処理方法により異なります。",
     exchangeKicker: "現在の為替",
+    exchangeDirectionLabel: "為替入力の方向",
     refreshRate: "現在の為替を再取得",
     matchSalary: "日本の給与を同価値に合わせる",
     autoRate: "自動為替",
@@ -346,6 +348,10 @@ const elements = {
   jpGiftValue: $("#jp-gift-value"),
   jpCompanyRetirement: $("#jp-company-retirement"),
   exchangeRate: $("#exchange-rate"),
+  exchangeInputBase: $("#exchange-input-base"),
+  exchangeInputQuote: $("#exchange-input-quote"),
+  exchangeDirectionButtons: document.querySelectorAll("[data-exchange-direction]"),
+  exchangeDirection: $("#exchange-direction"),
   exchangeStatus: $("#exchange-status"),
   oneJpyRate: $("#one-jpy-rate"),
   oneKrwRate: $("#one-krw-rate"),
@@ -374,6 +380,7 @@ const state = {
     date: RULES.exchange.referenceDate,
     source: "static",
   },
+  exchangeDirection: "jpyToKrw",
   jpSalaryIsMatched: true,
   swipeHintDismissed: false,
   includeBenefits: false,
@@ -455,8 +462,41 @@ function readInputs() {
       furusatoGiftValue: Number(elements.jpGiftValue.value) || 0,
       companyRetirement: Number(elements.jpCompanyRetirement.value) || 0,
     },
-    exchangeRate: Math.max(1, Number(elements.exchangeRate.value) || RULES.exchange.krwPer100Jpy),
+    exchangeRate: getKrwPer100Jpy(),
   };
+}
+
+function getKrwPer100Jpy() {
+  const displayedRate = Math.max(0.000001, Number(elements.exchangeRate.value) || 0);
+  if (!displayedRate) return RULES.exchange.krwPer100Jpy;
+  return state.exchangeDirection === "krwToJpy"
+    ? 100000 / displayedRate
+    : displayedRate;
+}
+
+function setDisplayedExchangeRate(krwPer100Jpy) {
+  const displayedRate =
+    state.exchangeDirection === "krwToJpy"
+      ? 100000 / krwPer100Jpy
+      : krwPer100Jpy;
+  elements.exchangeRate.value = displayedRate.toFixed(2);
+}
+
+function setExchangeDirection(direction) {
+  const canonicalRate = getKrwPer100Jpy();
+  state.exchangeDirection = direction;
+  elements.exchangeDirectionButtons.forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.exchangeDirection === direction),
+    );
+  });
+  const reverse = direction === "krwToJpy";
+  elements.exchangeInputBase.textContent = reverse ? "1,000 KRW =" : "100 JPY =";
+  elements.exchangeInputQuote.textContent = reverse ? "JPY" : "KRW";
+  setDisplayedExchangeRate(canonicalRate);
+  renderExchangeDetails();
+  calculateAndRender();
 }
 
 function validate(country, salary) {
@@ -702,7 +742,7 @@ function renderExchangeStatus(message) {
 }
 
 function renderExchangeDetails() {
-  const rate = Math.max(1, Number(elements.exchangeRate.value) || RULES.exchange.krwPer100Jpy);
+  const rate = getKrwPer100Jpy();
   elements.oneJpyRate.textContent = `${formatNumber(rate / 100, 4)} KRW`;
   elements.oneKrwRate.textContent = `${formatNumber(100 / rate, 6)} JPY`;
   elements.thousandKrwRate.textContent = `${formatNumber(100000 / rate, 2)} JPY`;
@@ -737,7 +777,7 @@ async function refreshExchangeRate({ matchInitial = false } = {}) {
   renderExchangeStatus(t("rateLoading"));
   try {
     const rate = await fetchCurrentExchangeRate();
-    elements.exchangeRate.value = rate.krwPer100Jpy.toFixed(2);
+    setDisplayedExchangeRate(rate.krwPer100Jpy);
     state.exchange = { mode: "auto", date: rate.date, source: rate.source };
     renderExchangeStatus(t("rateLoaded"));
     renderExchangeDetails();
@@ -749,6 +789,7 @@ async function refreshExchangeRate({ matchInitial = false } = {}) {
       date: RULES.exchange.referenceDate,
       source: "static",
     };
+    setDisplayedExchangeRate(RULES.exchange.krwPer100Jpy);
     renderExchangeStatus(t("rateFailed"));
     renderExchangeDetails();
     calculateAndRender();
@@ -769,6 +810,7 @@ function applyLanguage(language) {
   });
   document.title = t("metaTitle");
   $("#meta-description").content = t("metaDescription");
+  elements.exchangeDirection.setAttribute("aria-label", t("exchangeDirectionLabel"));
   formatInput(elements.salary.kr);
   formatInput(elements.salary.jp);
   if (state.exchange.mode === "auto") {
@@ -853,6 +895,7 @@ function shareParams() {
     krStarting: String(Number(elements.krStartingSalary.value) || STARTING_SALARY.korea.annual),
     benefitMode: state.includeBenefits ? "with" : "without",
     convertKrw: String(Number(elements.krwConvertAmount.value) || 0),
+    exchangeDirection: state.exchangeDirection,
     rate: String(input.exchangeRate),
   });
 }
@@ -884,7 +927,12 @@ function loadSharedValues() {
   set(elements.jpCompanyRetirement, "jpRetirement");
   set(elements.krStartingSalary, "krStarting");
   set(elements.krwConvertAmount, "convertKrw");
-  set(elements.exchangeRate, "rate");
+  const sharedRate = Number(params.get("rate"));
+  const exchangeDirection = params.get("exchangeDirection");
+  if (exchangeDirection === "jpyToKrw" || exchangeDirection === "krwToJpy") {
+    state.exchangeDirection = exchangeDirection;
+  }
+  if (sharedRate > 0) setDisplayedExchangeRate(sharedRate);
   const benefitMode = params.get("benefitMode");
   if (benefitMode === "with" || benefitMode === "without") {
     state.includeBenefits = benefitMode === "with";
@@ -992,6 +1040,11 @@ elements.exchangeRate.addEventListener("input", () => {
   renderExchangeStatus(t("manualRate"));
   renderExchangeDetails();
 });
+elements.exchangeDirectionButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    setExchangeDirection(button.dataset.exchangeDirection);
+  });
+});
 elements.krwConvertAmount.addEventListener("input", renderExchangeDetails);
 
 $("#refresh-rate").addEventListener("click", () => refreshExchangeRate());
@@ -1006,6 +1059,7 @@ $("#copy-summary").addEventListener("click", () => copyText(resultSummary()));
 const hasSharedValues = loadSharedValues();
 setTab(state.tab);
 applyLanguage(state.language);
+setExchangeDirection(state.exchangeDirection);
 if (hasSharedValues) {
   renderExchangeStatus(t("manualRate"));
   renderExchangeDetails();

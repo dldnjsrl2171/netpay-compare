@@ -89,11 +89,19 @@
         <section class="exchange-panel" aria-labelledby="exchange-title">
           <div>
             <p class="exchange-kicker" data-i18n="exchangeKicker">현재 환율</p>
+            <div class="exchange-direction" id="exchange-direction" role="group" aria-label="환율 입력 방향">
+              <button type="button" data-exchange-direction="jpyToKrw" aria-pressed="true">
+                100 JPY → KRW
+              </button>
+              <button type="button" data-exchange-direction="krwToJpy" aria-pressed="false">
+                1,000 KRW → JPY
+              </button>
+            </div>
             <h3 id="exchange-title">
-              <span>100 JPY =</span>
+              <span id="exchange-input-base">100 JPY =</span>
               <label>
                 <input id="exchange-rate" type="number" min="1" step="0.01" value="920">
-                <b>KRW</b>
+                <b id="exchange-input-quote">KRW</b>
               </label>
             </h3>
             <div class="exchange-details" aria-live="polite">

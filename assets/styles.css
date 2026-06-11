@@ -356,6 +356,32 @@ footer {
   font-weight: 500;
 }
 
+.exchange-direction {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+}
+
+.exchange-direction button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.exchange-direction button[aria-pressed="true"] {
+  color: var(--white);
+  background: var(--ink);
+}
+
 .exchange-panel h3 label {
   display: inline-flex;
   align-items: baseline;
