@@ -6,10 +6,10 @@
     <meta name="theme-color" content="#f4f1e9">
     <meta
       name="description"
-      content="한국과 일본의 월 예상 실수령액과 공제 내역을 한 화면에서 비교하세요."
+      content="한국과 일본의 예상 실수령액, 법정 퇴직금과 후루사토 납세 효과를 비교하세요."
       id="meta-description"
     >
-    <title>NetPay Compare | 한·일 실수령액 비교</title>
+    <title>한일 실수령 비교</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./assets/styles.css">
     <script type="module" src="./assets/app.js"></script>
@@ -17,17 +17,22 @@
   <body>
     <a class="skip-link" href="#calculator" data-i18n="skip">계산기로 바로가기</a>
 
-    <header class="site-header">
-      <a class="brand" href="./" aria-label="NetPay Compare">
-        <span class="brand-mark" aria-hidden="true">N</span>
-        <span>
-          <strong>NetPay</strong>
-          <small>KR × JP</small>
-        </span>
-      </a>
+    <header class="header-wrap" id="top">
+      <div class="site-header">
+        <a class="brand" href="#top" aria-label="한일 실수령 비교">
+          <span class="brand-mark" aria-hidden="true">한일</span>
+          <span>
+            <strong data-i18n="brand">한일 실수령 비교</strong>
+            <small>KR × JP SALARY</small>
+          </span>
+        </a>
 
-      <div class="header-actions">
-        <p class="privacy-note" data-i18n="private">입력값은 이 기기에서만 계산됩니다</p>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="#calculator" data-i18n="navCalculator">계산기</a>
+          <a href="#starting-salary" data-i18n="navStarting">초봉 비교</a>
+          <a href="#rates" data-i18n="navRates">세율 근거</a>
+        </nav>
+
         <div class="language-switcher" aria-label="Language">
           <button type="button" data-language="ko" aria-pressed="true">한국어</button>
           <button type="button" data-language="ja" aria-pressed="false">日本語</button>
@@ -38,13 +43,14 @@
     <main>
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow" data-i18n="eyebrow">KOREA × JAPAN SALARY LAB</p>
+          <p class="eyebrow">KOREA × JAPAN TAKE-HOME PAY</p>
           <h1 id="hero-title" data-i18n-html="heroTitle">
-            숫자 너머의 선택,<br><em>실수령액</em>으로 비교하세요.
+            한국과 일본,<br><em>실제로 받는 월급</em>은 얼마일까요?
           </h1>
           <p class="hero-description" data-i18n="heroDescription">
-            한국과 일본의 급여 조건을 같은 눈높이에서 비교하는 간편 계산기입니다.
+            세금과 사회보험을 제외한 예상 실수령액과 양국의 추가 제도 차이를 한 화면에서 확인하세요.
           </p>
+          <a class="hero-cta" href="#calculator" data-i18n="heroCta">내 실수령액 확인하기</a>
         </div>
 
         <div class="hero-aside" aria-label="Service summary">
@@ -53,8 +59,8 @@
             <strong>2026</strong>
           </div>
           <div>
-            <span data-i18n="modeLabel">데이터 방식</span>
-            <strong data-i18n="modeValue">간편 추정</strong>
+            <span data-i18n="modeLabel">포함 항목</span>
+            <strong data-i18n="modeValue">세금 · 보험 · 추가제도</strong>
           </div>
         </div>
       </section>
@@ -62,22 +68,38 @@
       <section class="calculator-shell" id="calculator" aria-labelledby="calculator-title">
         <div class="section-heading">
           <div>
-            <p class="section-number">01 / CALCULATOR</p>
-            <h2 id="calculator-title" data-i18n="calculatorTitle">어떤 조건을 비교할까요?</h2>
+            <p class="section-number">01 / TAKE-HOME CALCULATOR</p>
+            <h2 id="calculator-title" data-i18n="calculatorTitle">예상 실수령액을 비교하세요</h2>
           </div>
 
           <div class="tabs" role="tablist" aria-label="Calculator mode">
-            <button type="button" role="tab" data-tab="kr" aria-selected="false" data-i18n="tabKr">
-              한국
-            </button>
-            <button type="button" role="tab" data-tab="jp" aria-selected="false" data-i18n="tabJp">
-              일본
-            </button>
-            <button type="button" role="tab" data-tab="compare" aria-selected="true" data-i18n="tabCompare">
-              한·일 비교
-            </button>
+            <button type="button" role="tab" data-tab="kr" aria-selected="false" data-i18n="tabKr">한국</button>
+            <button type="button" role="tab" data-tab="jp" aria-selected="false" data-i18n="tabJp">일본</button>
+            <button type="button" role="tab" data-tab="compare" aria-selected="true" data-i18n="tabCompare">한·일 비교</button>
           </div>
         </div>
+
+        <section class="exchange-panel" aria-labelledby="exchange-title">
+          <div>
+            <p class="exchange-kicker" data-i18n="exchangeKicker">현재 환율</p>
+            <h3 id="exchange-title">
+              <span>100 JPY =</span>
+              <label>
+                <input id="exchange-rate" type="number" min="1" step="0.01" value="920">
+                <b>KRW</b>
+              </label>
+            </h3>
+            <p id="exchange-status" class="exchange-status" aria-live="polite"></p>
+          </div>
+          <div class="exchange-actions">
+            <button class="text-button" type="button" id="refresh-rate" data-i18n="refreshRate">
+              현재 환율 다시 불러오기
+            </button>
+            <button class="text-button" type="button" id="match-jp-salary" data-i18n="matchSalary">
+              일본 급여를 같은 가치로 맞추기
+            </button>
+          </div>
+        </section>
 
         <div class="calculator-grid" id="calculator-grid">
           <article class="country-panel country-panel--kr" data-country-panel="kr">
@@ -93,31 +115,21 @@
               <label class="field field--wide">
                 <span data-i18n="salary">세전 급여</span>
                 <span class="money-input">
-                  <input
-                    id="kr-salary"
-                    name="krSalary"
-                    type="text"
-                    inputmode="numeric"
-                    value="5,000,000"
-                    autocomplete="off"
-                    aria-describedby="kr-salary-error"
-                  >
+                  <input id="kr-salary" type="text" inputmode="numeric" value="5,000,000" autocomplete="off" aria-describedby="kr-salary-error">
                   <b data-i18n="krw">원</b>
                 </span>
                 <small class="error" id="kr-salary-error" aria-live="polite"></small>
               </label>
-
               <label class="field">
                 <span data-i18n="salaryType">급여 기준</span>
-                <select id="kr-period" name="krPeriod">
+                <select id="kr-period">
                   <option value="monthly" data-i18n="monthly">월급</option>
                   <option value="annual" data-i18n="annual">연봉</option>
                 </select>
               </label>
-
               <label class="field">
                 <span data-i18n="dependents">부양가족</span>
-                <select id="kr-dependents" name="krDependents">
+                <select id="kr-dependents">
                   <option value="0">0</option>
                   <option value="1" selected>1</option>
                   <option value="2">2</option>
@@ -128,19 +140,12 @@
             </div>
 
             <details>
-              <summary data-i18n="details">상세 조건</summary>
+              <summary data-i18n="details">상세 조건과 퇴직금</summary>
               <div class="form-grid details-grid">
                 <label class="field">
                   <span data-i18n="taxFree">월 비과세액</span>
                   <span class="compact-input">
-                    <input
-                      id="kr-tax-free"
-                      type="number"
-                      min="0"
-                      step="10000"
-                      value="200000"
-                      aria-describedby="kr-tax-free-error"
-                    >
+                    <input id="kr-tax-free" type="number" min="0" step="10000" value="200000" aria-describedby="kr-tax-free-error">
                     <b>KRW</b>
                   </span>
                   <small class="error" id="kr-tax-free-error" aria-live="polite"></small>
@@ -152,21 +157,29 @@
                     <option value="over60" data-i18n="over60">60세 이상</option>
                   </select>
                 </label>
+                <label class="field field--wide">
+                  <span data-i18n="serviceYears">예상 근속연수</span>
+                  <span class="compact-input">
+                    <input id="kr-service-years" type="number" min="0" step="0.5" value="1">
+                    <b data-i18n="years">년</b>
+                  </span>
+                </label>
               </div>
             </details>
 
             <div class="result-card" id="kr-result" aria-live="polite"></div>
+            <div class="benefit-card benefit-card--kr" id="kr-benefit" aria-live="polite"></div>
           </article>
 
           <div class="comparison-connector" aria-hidden="true">
-            <span>VS</span>
+            <span data-i18n="versus">실수령액 비교</span>
           </div>
 
           <article class="country-panel country-panel--jp" data-country-panel="jp">
             <div class="country-heading">
               <div>
                 <p class="country-code">JP / YEN</p>
-                <h3 data-i18n="japan">日本</h3>
+                <h3 data-i18n="japan">일본</h3>
               </div>
               <span class="flag flag--jp" aria-hidden="true">JP</span>
             </div>
@@ -175,31 +188,21 @@
               <label class="field field--wide">
                 <span data-i18n="salary">세전 급여</span>
                 <span class="money-input">
-                  <input
-                    id="jp-salary"
-                    name="jpSalary"
-                    type="text"
-                    inputmode="numeric"
-                    value="450,000"
-                    autocomplete="off"
-                    aria-describedby="jp-salary-error"
-                  >
+                  <input id="jp-salary" type="text" inputmode="numeric" value="543,478" autocomplete="off" aria-describedby="jp-salary-error">
                   <b data-i18n="jpy">엔</b>
                 </span>
                 <small class="error" id="jp-salary-error" aria-live="polite"></small>
               </label>
-
               <label class="field">
                 <span data-i18n="salaryType">급여 기준</span>
-                <select id="jp-period" name="jpPeriod">
+                <select id="jp-period">
                   <option value="monthly" data-i18n="monthly">월급</option>
                   <option value="annual" data-i18n="annual">연봉</option>
                 </select>
               </label>
-
               <label class="field">
                 <span data-i18n="dependents">부양가족</span>
-                <select id="jp-dependents" name="jpDependents">
+                <select id="jp-dependents">
                   <option value="0" selected>0</option>
                   <option value="1">1</option>
                   <option value="2">2</option>
@@ -210,7 +213,7 @@
             </div>
 
             <details>
-              <summary data-i18n="details">상세 조건</summary>
+              <summary data-i18n="jpDetails">상세 조건과 후루사토 납세</summary>
               <div class="form-grid details-grid">
                 <label class="field">
                   <span data-i18n="residentTax">주민세</span>
@@ -227,26 +230,44 @@
                     <option value="over65" data-i18n="over65">65세 이상</option>
                   </select>
                 </label>
+                <label class="field field--wide">
+                  <span data-i18n="jpHealthRate">건강보험 총요율(지역별)</span>
+                  <span class="compact-input">
+                    <input id="jp-health-rate" type="number" min="1" max="20" step="0.01" value="9.85">
+                    <b>%</b>
+                  </span>
+                  <small data-i18n="jpHealthRateHint">도쿄 2026년 9.85%. 다른 지역은 협회けんぽ 표의 총요율을 입력하세요.</small>
+                </label>
+                <label class="field">
+                  <span data-i18n="furusatoDonation">후루사토 기부액</span>
+                  <span class="compact-input"><input id="jp-furusato-donation" type="number" min="0" step="1000" value="50000"><b>JPY</b></span>
+                </label>
+                <label class="field">
+                  <span data-i18n="furusatoLimit">공제 가능 한도</span>
+                  <span class="compact-input"><input id="jp-furusato-limit" type="number" min="0" step="1000" value="50000"><b>JPY</b></span>
+                </label>
+                <label class="field">
+                  <span data-i18n="giftValue">답례품 추정 가치</span>
+                  <span class="compact-input"><input id="jp-gift-value" type="number" min="0" step="1000" value="15000"><b>JPY</b></span>
+                </label>
+                <label class="field">
+                  <span data-i18n="companyRetirement">회사 퇴직금·기업연금 연간액</span>
+                  <span class="compact-input"><input id="jp-company-retirement" type="number" min="0" step="10000" value="0"><b>JPY</b></span>
+                </label>
               </div>
             </details>
 
             <div class="result-card" id="jp-result" aria-live="polite"></div>
+            <div class="benefit-card benefit-card--jp" id="jp-benefit" aria-live="polite"></div>
           </article>
         </div>
 
         <section class="comparison-summary" id="comparison-summary" aria-labelledby="comparison-title">
           <div class="summary-heading">
             <div>
-              <p class="section-number">02 / COMPARISON</p>
-              <h2 id="comparison-title" data-i18n="comparisonTitle">같은 통화로 다시 보기</h2>
+              <p class="section-number">02 / TOTAL COMPENSATION</p>
+              <h2 id="comparison-title" data-i18n="comparisonTitle">추가 제도까지 포함한 차이</h2>
             </div>
-            <label class="rate-control">
-              <span data-i18n="exchangeRate">100엔당 원화</span>
-              <span>
-                <input id="exchange-rate" type="number" min="1" step="0.01" value="920">
-                <b>KRW</b>
-              </span>
-            </label>
           </div>
           <div id="comparison-content" aria-live="polite"></div>
         </section>
@@ -254,46 +275,64 @@
         <div class="share-row">
           <p data-i18n="shareWarning">공유 링크에는 현재 급여 조건이 포함됩니다.</p>
           <div>
-            <button class="button button--ghost" type="button" id="copy-summary" data-i18n="copySummary">
-              결과 요약 복사
-            </button>
-            <button class="button" type="button" id="copy-link" data-i18n="copyLink">
-              공유 링크 복사
-            </button>
+            <button class="button button--ghost" type="button" id="copy-summary" data-i18n="copySummary">결과 요약 복사</button>
+            <button class="button" type="button" id="copy-link" data-i18n="copyLink">공유 링크 복사</button>
           </div>
           <p class="copy-status" id="copy-status" aria-live="polite"></p>
         </div>
       </section>
 
+      <section class="starting-salary" id="starting-salary" aria-labelledby="starting-title">
+        <div class="section-intro">
+          <p class="section-number">03 / STARTING SALARY</p>
+          <h2 id="starting-title" data-i18n="startingTitle">한국·일본 초봉 참고 비교</h2>
+          <p data-i18n="startingDescription">
+            공개 조사에서 확인되는 대졸 초임 참고치를 현재 환율로 비교합니다. 조사 기준과 연도가 달라 단순 참고용입니다.
+          </p>
+        </div>
+        <div id="starting-salary-chart"></div>
+      </section>
+
+      <section class="rates-section" id="rates" aria-labelledby="rates-title">
+        <div class="section-intro">
+          <p class="section-number">04 / RATES & SOURCES</p>
+          <h2 id="rates-title" data-i18n="ratesTitle">어떤 세율을 적용했나요?</h2>
+          <p data-i18n="ratesDescription">
+            전체 보험료율과 근로자 부담률을 구분했습니다. 소득세는 누진세율을 사용한 예상값입니다.
+          </p>
+        </div>
+        <div id="rates-content" class="rates-grid"></div>
+      </section>
+
       <section class="information" aria-labelledby="information-title">
         <div>
-          <p class="section-number">03 / METHOD</p>
-          <h2 id="information-title" data-i18n="methodTitle">결과를 읽는 방법</h2>
+          <p class="section-number">05 / READ THIS FIRST</p>
+          <h2 id="information-title" data-i18n="methodTitle">비교할 때 꼭 알아두세요</h2>
         </div>
         <div class="information-grid">
           <article>
             <span>01</span>
-            <h3 data-i18n="methodOneTitle">브라우저 안에서 계산</h3>
-            <p data-i18n="methodOneBody">입력한 급여와 가족 정보는 서버로 전송하거나 저장하지 않습니다.</p>
+            <h3 data-i18n="methodOneTitle">예상 계산값</h3>
+            <p data-i18n="methodOneBody">실제 원천징수표, 보험 등급, 회사 처리 방식에 따라 결과가 달라질 수 있습니다.</p>
           </article>
           <article>
             <span>02</span>
-            <h3 data-i18n="methodTwoTitle">간편 추정 모델</h3>
-            <p data-i18n="methodTwoBody">공개 요율을 단순화한 참고값이며 실제 급여명세서와 다를 수 있습니다.</p>
+            <h3 data-i18n="methodTwoTitle">퇴직금은 별도 보상</h3>
+            <p data-i18n="methodTwoBody">한국 퇴직금은 월 실수령액이 아니라 퇴직 시 지급되는 법정 급여입니다.</p>
           </article>
           <article>
             <span>03</span>
-            <h3 data-i18n="methodThreeTitle">생활비는 별도 비교</h3>
-            <p data-i18n="methodThreeBody">환율 변동과 지역별 생활비는 실수령액 차이에 포함하지 않습니다.</p>
+            <h3 data-i18n="methodThreeTitle">후루사토는 현금 수익이 아님</h3>
+            <p data-i18n="methodThreeBody">세금을 기부 형태로 먼저 내는 구조이며, 답례품 가치만 별도 참고 효과로 표시합니다.</p>
           </article>
         </div>
       </section>
     </main>
 
     <footer>
-      <strong>NetPay Compare</strong>
+      <strong data-i18n="brand">한일 실수령 비교</strong>
       <p data-i18n="disclaimer">
-        본 결과는 프로토타입 예상값이며 세무·법률 자문이 아닙니다. 적용 모델: prototype-simplified-v1.
+        본 결과는 공개 요율을 이용한 예상값이며 세무·법률 자문이 아닙니다. 적용 모델: 2026-reference-v2.
       </p>
     </footer>
 

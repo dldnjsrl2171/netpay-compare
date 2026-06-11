@@ -1,20 +1,35 @@
 import { calculateJapan, calculateKorea } from "./calculators.js";
-import { RULES } from "./data.js";
+import { RULES, SOURCES, STARTING_SALARY } from "./data.js";
+import { fetchCurrentExchangeRate } from "./exchange.js";
 
 const translations = {
   ko: {
     skip: "계산기로 바로가기",
-    private: "입력값은 이 기기에서만 계산됩니다",
-    eyebrow: "KOREA × JAPAN SALARY LAB",
-    heroTitle: "숫자 너머의 선택,<br><em>실수령액</em>으로 비교하세요.",
-    heroDescription: "한국과 일본의 급여 조건을 같은 눈높이에서 비교하는 간편 계산기입니다.",
+    brand: "한일 실수령 비교",
+    navCalculator: "계산기",
+    navStarting: "초봉 비교",
+    navRates: "세율 근거",
+    heroTitle: "한국과 일본,<br><em>실제로 받는 월급</em>은 얼마일까요?",
+    heroDescription:
+      "세금과 사회보험을 제외한 예상 실수령액과 양국의 추가 제도 차이를 한 화면에서 확인하세요.",
+    heroCta: "내 실수령액 확인하기",
     yearLabel: "계산 기준",
-    modeLabel: "데이터 방식",
-    modeValue: "프로토타입 추정",
-    calculatorTitle: "어떤 조건을 비교할까요?",
+    modeLabel: "포함 항목",
+    modeValue: "세금 · 보험 · 추가제도",
+    calculatorTitle: "예상 실수령액을 비교하세요",
     tabKr: "한국",
     tabJp: "일본",
     tabCompare: "한·일 비교",
+    exchangeKicker: "현재 환율",
+    refreshRate: "현재 환율 다시 불러오기",
+    matchSalary: "일본 급여를 같은 가치로 맞추기",
+    autoRate: "자동 환율",
+    manualRate: "사용자 지정 환율",
+    fallbackRate: "기본 환율",
+    rateLoading: "현재 환율을 불러오는 중입니다.",
+    rateLoaded: "Frankfurter 기준 {date} · 자동 환율",
+    rateFailed: "자동 조회에 실패해 기본 환율을 사용합니다. 직접 수정할 수 있습니다.",
+    salaryMatched: "현재 환율로 일본 급여를 같은 가치에 맞췄습니다.",
     korea: "대한민국",
     japan: "일본",
     salary: "세전 급여",
@@ -22,7 +37,8 @@ const translations = {
     monthly: "월급",
     annual: "연봉",
     dependents: "부양가족",
-    details: "상세 조건",
+    details: "상세 조건과 퇴직금",
+    jpDetails: "상세 조건과 후루사토 납세",
     taxFree: "월 비과세액",
     ageBand: "연령대",
     under60: "60세 미만",
@@ -33,30 +49,55 @@ const translations = {
     under40: "40세 미만",
     age40to64: "40~64세",
     over65: "65세 이상",
+    jpHealthRate: "건강보험 총요율(지역별)",
+    jpHealthRateHint: "도쿄 2026년 9.85%. 다른 지역은 협회けんぽ 표의 총요율을 입력하세요.",
+    serviceYears: "예상 근속연수",
+    years: "년",
+    furusatoDonation: "후루사토 기부액",
+    furusatoLimit: "공제 가능 한도",
+    giftValue: "답례품 추정 가치",
+    companyRetirement: "회사 퇴직금·기업연금 연간액",
     krw: "원",
     jpy: "엔",
+    versus: "실수령액 비교",
     monthlyNet: "월 예상 실수령액",
     annualNet: "연 예상 실수령액",
     deductionRate: "실효 공제율",
+    employeeRate: "본인",
+    totalRate: "전체",
+    progressive: "누진세 예상",
     pensionKr: "국민연금",
     healthKr: "건강보험",
     careKr: "장기요양보험",
     employmentKr: "고용보험",
     incomeTax: "소득세",
     localTax: "지방소득세",
-    healthJp: "건강보험",
+    healthJp: "건강보험(도쿄)",
     careJp: "개호보험",
     pensionJp: "후생연금",
     employmentJp: "고용보험",
     residentTaxLabel: "주민세",
-    comparisonTitle: "같은 통화로 다시 보기",
-    exchangeRate: "100엔당 원화",
-    koreaConverted: "한국 월 실수령액",
-    japanConverted: "일본 월 실수령액",
-    originalCurrency: "원 통화",
-    chartKorea: "한국",
-    chartJapan: "일본",
-    comparisonNote: "환율과 간편 추정 규칙을 적용한 참고값입니다. 지역별 생활비는 포함하지 않습니다.",
+    source: "근거",
+    retirementTitle: "한국 법정 퇴직급여",
+    retirementEstimate: "{years}년 근속 시 세전 예상액",
+    retirementNotEligible: "계속근로 1년 미만은 법정 퇴직금 대상이 아닙니다.",
+    retirementAnnual: "1년당 약 1개월 평균임금 · 연환산 약 8.33%",
+    furusatoTitle: "후루사토 납세 예상 효과",
+    taxCredit: "예상 세액공제",
+    outOfPocket: "실질 자기부담",
+    giftEffect: "답례품 참고 경제효과",
+    noFurusato: "기부액을 입력하면 한도 내 공제와 답례품 효과를 확인할 수 있습니다.",
+    furusatoWarning: "세액공제는 현금 수익이 아니며 신청 절차가 필요합니다.",
+    comparisonTitle: "추가 제도까지 포함한 차이",
+    koreaAnnualCash: "한국 연 실수령 + 퇴직급여 적립분",
+    japanAnnualCash: "일본 연 실수령 + 회사 퇴직제도",
+    beforeBenefitGap: "월 실수령액 격차",
+    afterBenefitGap: "연간 보상 참고 격차",
+    koreaHigher: "한국이 약 {amount} 높음",
+    japanHigher: "일본이 약 {amount} 높음",
+    almostSame: "거의 동일",
+    comparisonNote:
+      "한국 퇴직급여는 퇴직 시 지급되는 세전 예상액입니다. 후루사토 답례품은 현금 보상에 합산하지 않습니다.",
     shareWarning: "공유 링크에는 현재 급여 조건이 포함됩니다.",
     copySummary: "결과 요약 복사",
     copyLink: "공유 링크 복사",
@@ -65,31 +106,63 @@ const translations = {
     invalidSalary: "0보다 큰 급여를 입력해 주세요.",
     invalidTaxFree: "비과세액은 월 세전 급여를 넘을 수 없습니다.",
     ruleVersion: "적용 모델",
-    methodTitle: "결과를 읽는 방법",
-    methodOneTitle: "브라우저 안에서 계산",
-    methodOneBody: "입력한 급여와 가족 정보는 서버로 전송하거나 저장하지 않습니다.",
-    methodTwoTitle: "간편 추정 모델",
-    methodTwoBody: "공개 요율을 단순화한 참고값이며 실제 급여명세서와 다를 수 있습니다.",
-    methodThreeTitle: "생활비는 별도 비교",
-    methodThreeBody: "환율 변동과 지역별 생활비는 실수령액 차이에 포함하지 않습니다.",
+    startingTitle: "한국·일본 초봉 참고 비교",
+    startingDescription:
+      "공개 조사에서 확인되는 대졸 초임 참고치를 현재 환율로 비교합니다. 조사 기준과 연도가 달라 단순 참고용입니다.",
+    koreaStarting: "한국 대졸 초임",
+    japanStarting: "일본 대졸 초임",
+    convertedAnnual: "현재 환율 연 환산",
+    surveyBasis: "조사 기준",
+    ratesTitle: "어떤 세율을 적용했나요?",
+    ratesDescription:
+      "전체 보험료율과 근로자 부담률을 구분했습니다. 소득세는 누진세율을 사용한 예상값입니다.",
+    koreaRates: "한국",
+    japanRates: "일본(도쿄 기준)",
+    rateDisclaimer:
+      "실제 공제는 상한·하한, 표준보수등급, 가족공제와 원천징수표에 따라 달라질 수 있습니다.",
+    healthPremiumBasis: "건강보험료의 13.14%",
+    incomeTaxBasis: "소득세의 10%",
+    methodTitle: "비교할 때 꼭 알아두세요",
+    methodOneTitle: "예상 계산값",
+    methodOneBody: "실제 원천징수표, 보험 등급, 회사 처리 방식에 따라 결과가 달라질 수 있습니다.",
+    methodTwoTitle: "퇴직금은 별도 보상",
+    methodTwoBody: "한국 퇴직금은 월 실수령액이 아니라 퇴직 시 지급되는 법정 급여입니다.",
+    methodThreeTitle: "후루사토는 현금 수익이 아님",
+    methodThreeBody:
+      "세금을 기부 형태로 먼저 내는 구조이며, 답례품 가치만 별도 참고 효과로 표시합니다.",
     disclaimer:
-      "본 결과는 프로토타입 예상값이며 세무·법률 자문이 아닙니다. 적용 모델: prototype-simplified-v1.",
-    metaTitle: "NetPay Compare | 한·일 실수령액 비교",
-    metaDescription: "한국과 일본의 월 예상 실수령액과 공제 내역을 한 화면에서 비교하세요.",
+      "본 결과는 공개 요율을 이용한 예상값이며 세무·법률 자문이 아닙니다. 적용 모델: 2026-reference-v2.",
+    metaTitle: "한일 실수령 비교 | 한국·일본 월급 계산기",
+    metaDescription:
+      "한국과 일본의 예상 실수령액, 법정 퇴직금과 후루사토 납세 효과를 비교하세요.",
   },
   ja: {
     skip: "計算機へ移動",
-    private: "入力内容はこの端末内でのみ計算されます",
-    eyebrow: "KOREA × JAPAN SALARY LAB",
-    heroTitle: "数字の先にある選択を、<br><em>手取り額</em>で比べよう。",
-    heroDescription: "韓国と日本の給与条件を同じ基準で比較できるシンプルな計算機です。",
+    brand: "韓日手取り比較",
+    navCalculator: "計算機",
+    navStarting: "初任給比較",
+    navRates: "料率根拠",
+    heroTitle: "韓国と日本、<br><em>実際の手取り</em>はいくら？",
+    heroDescription:
+      "税金と社会保険料を差し引いた予想手取り額と、両国の追加制度の違いを一画面で確認できます。",
+    heroCta: "手取り額を確認する",
     yearLabel: "計算基準",
-    modeLabel: "データ方式",
-    modeValue: "プロトタイプ推計",
-    calculatorTitle: "どの条件を比較しますか？",
+    modeLabel: "比較項目",
+    modeValue: "税金・保険・追加制度",
+    calculatorTitle: "予想手取り額を比較",
     tabKr: "韓国",
     tabJp: "日本",
     tabCompare: "韓日比較",
+    exchangeKicker: "現在の為替",
+    refreshRate: "現在の為替を再取得",
+    matchSalary: "日本の給与を同価値に合わせる",
+    autoRate: "自動為替",
+    manualRate: "ユーザー指定為替",
+    fallbackRate: "基本為替",
+    rateLoading: "現在の為替を取得しています。",
+    rateLoaded: "Frankfurter基準 {date}・自動為替",
+    rateFailed: "自動取得に失敗したため基本為替を使用します。手動で変更できます。",
+    salaryMatched: "現在の為替で日本の給与を同じ価値に合わせました。",
     korea: "韓国",
     japan: "日本",
     salary: "額面給与",
@@ -97,7 +170,8 @@ const translations = {
     monthly: "月給",
     annual: "年収",
     dependents: "扶養人数",
-    details: "詳細条件",
+    details: "詳細条件と退職給付",
+    jpDetails: "詳細条件とふるさと納税",
     taxFree: "月の非課税額",
     ageBand: "年齢区分",
     under60: "60歳未満",
@@ -108,30 +182,55 @@ const translations = {
     under40: "40歳未満",
     age40to64: "40～64歳",
     over65: "65歳以上",
+    jpHealthRate: "健康保険の総料率（地域別）",
+    jpHealthRateHint: "東京は2026年9.85%。他地域は協会けんぽ表の総料率を入力してください。",
+    serviceYears: "予想勤続年数",
+    years: "年",
+    furusatoDonation: "ふるさと納税額",
+    furusatoLimit: "控除上限額",
+    giftValue: "返礼品の推定価値",
+    companyRetirement: "会社退職金・企業年金の年間額",
     krw: "ウォン",
     jpy: "円",
+    versus: "手取り額比較",
     monthlyNet: "月の予想手取り額",
     annualNet: "年間予想手取り額",
     deductionRate: "実効控除率",
+    employeeRate: "本人",
+    totalRate: "全体",
+    progressive: "累進税の予想",
     pensionKr: "国民年金",
     healthKr: "健康保険",
     careKr: "長期療養保険",
     employmentKr: "雇用保険",
     incomeTax: "所得税",
     localTax: "地方所得税",
-    healthJp: "健康保険",
+    healthJp: "健康保険（東京）",
     careJp: "介護保険",
     pensionJp: "厚生年金",
     employmentJp: "雇用保険",
     residentTaxLabel: "住民税",
-    comparisonTitle: "同じ通貨で比較",
-    exchangeRate: "100円あたりのウォン",
-    koreaConverted: "韓国の月手取り額",
-    japanConverted: "日本の月手取り額",
-    originalCurrency: "元の通貨",
-    chartKorea: "韓国",
-    chartJapan: "日本",
-    comparisonNote: "為替レートと簡易推計ルールによる参考値です。地域別の生活費は含みません。",
+    source: "根拠",
+    retirementTitle: "韓国の法定退職給付",
+    retirementEstimate: "勤続{years}年の税引前予想額",
+    retirementNotEligible: "勤続1年未満は法定退職金の対象外です。",
+    retirementAnnual: "1年につき平均賃金約1か月分・年換算約8.33%",
+    furusatoTitle: "ふるさと納税の予想効果",
+    taxCredit: "予想税額控除",
+    outOfPocket: "実質自己負担",
+    giftEffect: "返礼品の参考経済効果",
+    noFurusato: "寄附額を入力すると上限内控除と返礼品効果を確認できます。",
+    furusatoWarning: "税額控除は現金収益ではなく、申請手続きが必要です。",
+    comparisonTitle: "追加制度まで含めた差",
+    koreaAnnualCash: "韓国の年手取り＋退職給付積立分",
+    japanAnnualCash: "日本の年手取り＋会社退職制度",
+    beforeBenefitGap: "月手取り額の差",
+    afterBenefitGap: "年間報酬参考差",
+    koreaHigher: "韓国が約{amount}高い",
+    japanHigher: "日本が約{amount}高い",
+    almostSame: "ほぼ同じ",
+    comparisonNote:
+      "韓国の退職給付は退職時に支給される税引前予想額です。ふるさと納税の返礼品は現金報酬に合算しません。",
     shareWarning: "共有リンクには現在の給与条件が含まれます。",
     copySummary: "結果をコピー",
     copyLink: "共有リンクをコピー",
@@ -140,17 +239,35 @@ const translations = {
     invalidSalary: "0より大きい給与額を入力してください。",
     invalidTaxFree: "非課税額は月の額面給与を超えることができません。",
     ruleVersion: "適用モデル",
-    methodTitle: "結果の見方",
-    methodOneTitle: "ブラウザ内で計算",
-    methodOneBody: "入力した給与や家族情報をサーバーへ送信・保存しません。",
-    methodTwoTitle: "簡易推計モデル",
-    methodTwoBody: "公開料率を簡略化した参考値であり、実際の給与明細とは異なる場合があります。",
-    methodThreeTitle: "生活費は別途比較",
-    methodThreeBody: "為替変動や地域別の生活費は手取り額の差に含まれません。",
+    startingTitle: "韓国・日本の初任給参考比較",
+    startingDescription:
+      "公開調査の大卒初任給参考値を現在の為替で比較します。調査基準と年度が異なるため参考値です。",
+    koreaStarting: "韓国の大卒初任給",
+    japanStarting: "日本の大卒初任給",
+    convertedAnnual: "現在為替の年換算",
+    surveyBasis: "調査基準",
+    ratesTitle: "どの料率を適用していますか？",
+    ratesDescription:
+      "保険料全体と本人負担率を分けて表示します。所得税は累進税率による予想値です。",
+    koreaRates: "韓国",
+    japanRates: "日本（東京基準）",
+    rateDisclaimer:
+      "実際の控除額は上限・下限、標準報酬等級、家族控除、源泉徴収表により異なります。",
+    healthPremiumBasis: "健康保険料の13.14%",
+    incomeTaxBasis: "所得税の10%",
+    methodTitle: "比較前にご確認ください",
+    methodOneTitle: "予想計算値",
+    methodOneBody: "実際の源泉徴収表、保険等級、会社の処理方法により結果は異なります。",
+    methodTwoTitle: "退職金は別の報酬",
+    methodTwoBody: "韓国の退職金は月の手取りではなく、退職時に支給される法定給付です。",
+    methodThreeTitle: "ふるさと納税は現金収益ではない",
+    methodThreeBody:
+      "税金を寄附として先に納める制度で、返礼品価値のみを別の参考効果として表示します。",
     disclaimer:
-      "本結果はプロトタイプの予想値であり、税務・法律上の助言ではありません。モデル: prototype-simplified-v1.",
-    metaTitle: "NetPay Compare | 韓国・日本の手取り額比較",
-    metaDescription: "韓国と日本の月間予想手取り額と控除内訳を一画面で比較できます。",
+      "本結果は公開料率を用いた予想値であり、税務・法律上の助言ではありません。モデル: 2026-reference-v2.",
+    metaTitle: "韓日手取り比較 | 韓国・日本給与計算機",
+    metaDescription:
+      "韓国と日本の予想手取り額、韓国の法定退職金とふるさと納税効果を比較できます。",
   },
 };
 
@@ -173,76 +290,78 @@ const deductionLabels = {
   },
 };
 
+const $ = (selector) => document.querySelector(selector);
 const elements = {
-  salary: {
-    kr: document.querySelector("#kr-salary"),
-    jp: document.querySelector("#jp-salary"),
-  },
-  period: {
-    kr: document.querySelector("#kr-period"),
-    jp: document.querySelector("#jp-period"),
-  },
-  dependents: {
-    kr: document.querySelector("#kr-dependents"),
-    jp: document.querySelector("#jp-dependents"),
-  },
-  error: {
-    kr: document.querySelector("#kr-salary-error"),
-    jp: document.querySelector("#jp-salary-error"),
-  },
-  result: {
-    kr: document.querySelector("#kr-result"),
-    jp: document.querySelector("#jp-result"),
-  },
+  salary: { kr: $("#kr-salary"), jp: $("#jp-salary") },
+  period: { kr: $("#kr-period"), jp: $("#jp-period") },
+  dependents: { kr: $("#kr-dependents"), jp: $("#jp-dependents") },
+  error: { kr: $("#kr-salary-error"), jp: $("#jp-salary-error") },
+  result: { kr: $("#kr-result"), jp: $("#jp-result") },
+  benefit: { kr: $("#kr-benefit"), jp: $("#jp-benefit") },
   panels: {
-    kr: document.querySelector('[data-country-panel="kr"]'),
-    jp: document.querySelector('[data-country-panel="jp"]'),
+    kr: $('[data-country-panel="kr"]'),
+    jp: $('[data-country-panel="jp"]'),
   },
-  krTaxFree: document.querySelector("#kr-tax-free"),
-  krTaxFreeError: document.querySelector("#kr-tax-free-error"),
-  krAge: document.querySelector("#kr-age"),
-  jpResidentTax: document.querySelector("#jp-resident-tax"),
-  jpAge: document.querySelector("#jp-age"),
-  exchangeRate: document.querySelector("#exchange-rate"),
-  comparisonSummary: document.querySelector("#comparison-summary"),
-  comparisonContent: document.querySelector("#comparison-content"),
-  calculatorGrid: document.querySelector("#calculator-grid"),
-  copyStatus: document.querySelector("#copy-status"),
+  krTaxFree: $("#kr-tax-free"),
+  krTaxFreeError: $("#kr-tax-free-error"),
+  krAge: $("#kr-age"),
+  krServiceYears: $("#kr-service-years"),
+  jpResidentTax: $("#jp-resident-tax"),
+  jpAge: $("#jp-age"),
+  jpHealthRate: $("#jp-health-rate"),
+  jpFurusatoDonation: $("#jp-furusato-donation"),
+  jpFurusatoLimit: $("#jp-furusato-limit"),
+  jpGiftValue: $("#jp-gift-value"),
+  jpCompanyRetirement: $("#jp-company-retirement"),
+  exchangeRate: $("#exchange-rate"),
+  exchangeStatus: $("#exchange-status"),
+  comparisonSummary: $("#comparison-summary"),
+  comparisonContent: $("#comparison-content"),
+  calculatorGrid: $("#calculator-grid"),
+  startingSalaryChart: $("#starting-salary-chart"),
+  ratesContent: $("#rates-content"),
+  copyStatus: $("#copy-status"),
 };
 
 const state = {
   language: detectLanguage(),
   tab: "compare",
   results: { kr: null, jp: null },
+  exchange: {
+    mode: "fallback",
+    date: RULES.exchange.referenceDate,
+    source: "static",
+  },
+  jpSalaryIsMatched: true,
 };
 
 function detectLanguage() {
   try {
-    const stored = localStorage.getItem("netpay-language");
+    const stored = localStorage.getItem("salary-compare-language");
     if (stored === "ko" || stored === "ja") return stored;
   } catch {
-    // Language selection still works for the current session.
+    // Continue with browser settings.
   }
-
-  const primaryLanguage = navigator.languages?.[0] || navigator.language || "";
-  if (primaryLanguage.toLowerCase().startsWith("ja")) return "ja";
-  if (primaryLanguage.toLowerCase().startsWith("ko")) return "ko";
-
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (timezone === "Asia/Tokyo") return "ja";
-  return "ko";
+  const language = navigator.languages?.[0] || navigator.language || "";
+  if (language.toLowerCase().startsWith("ja")) return "ja";
+  if (language.toLowerCase().startsWith("ko")) return "ko";
+  return Intl.DateTimeFormat().resolvedOptions().timeZone === "Asia/Tokyo" ? "ja" : "ko";
 }
 
-function t(key) {
-  return translations[state.language][key] ?? key;
-}
-
-function parseAmount(value) {
-  return Number(String(value).replace(/[^\d]/g, "")) || 0;
+function t(key, replacements = {}) {
+  let value = translations[state.language][key] ?? key;
+  Object.entries(replacements).forEach(([name, replacement]) => {
+    value = value.replace(`{${name}}`, replacement);
+  });
+  return value;
 }
 
 function locale() {
   return state.language === "ja" ? "ja-JP" : "ko-KR";
+}
+
+function parseAmount(value) {
+  return Number(String(value).replace(/[^\d.]/g, "")) || 0;
 }
 
 function formatMoney(value, currency) {
@@ -253,9 +372,21 @@ function formatMoney(value, currency) {
   }).format(Math.round(value));
 }
 
+function formatNumber(value, digits = 0) {
+  return new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(value);
+}
+
+function formatPercent(value) {
+  return `${(value * 100).toFixed(value * 100 < 1 ? 2 : 3).replace(/0+$/, "").replace(/\.$/, "")}%`;
+}
+
 function formatInput(input) {
   const value = parseAmount(input.value);
-  input.value = value ? new Intl.NumberFormat(locale()).format(value) : "";
+  input.value = value ? formatNumber(value) : "";
+}
+
+function monthlyAmount(salary, period) {
+  return period === "annual" ? salary / 12 : salary;
 }
 
 function readInputs() {
@@ -266,6 +397,7 @@ function readInputs() {
       dependents: Number(elements.dependents.kr.value),
       taxFree: Number(elements.krTaxFree.value) || 0,
       age: elements.krAge.value,
+      serviceYears: Number(elements.krServiceYears.value) || 0,
     },
     jp: {
       salary: parseAmount(elements.salary.jp.value),
@@ -273,6 +405,11 @@ function readInputs() {
       dependents: Number(elements.dependents.jp.value),
       residentTax: elements.jpResidentTax.value,
       age: elements.jpAge.value,
+      healthTotalRate: (Number(elements.jpHealthRate.value) || 9.85) / 100,
+      furusatoDonation: Number(elements.jpFurusatoDonation.value) || 0,
+      furusatoLimit: Number(elements.jpFurusatoLimit.value) || 0,
+      furusatoGiftValue: Number(elements.jpGiftValue.value) || 0,
+      companyRetirement: Number(elements.jpCompanyRetirement.value) || 0,
     },
     exchangeRate: Math.max(1, Number(elements.exchangeRate.value) || RULES.exchange.krwPer100Jpy),
   };
@@ -285,13 +422,26 @@ function validate(country, salary) {
   return valid;
 }
 
+function rateText(item) {
+  if (item.employeeRate === null) return t("progressive");
+  const parts = [`${t("employeeRate")} ${formatPercent(item.employeeRate)}`];
+  if (item.totalRate !== null) parts.push(`${t("totalRate")} ${formatPercent(item.totalRate)}`);
+  return parts.join(" · ");
+}
+
 function renderResult(country, result) {
   const deductions = Object.entries(result.deductions)
     .map(
-      ([key, value]) => `
-        <div>
-          <dt>${t(deductionLabels[country][key])}</dt>
-          <dd>− ${formatMoney(value, result.currency)}</dd>
+      ([key, item]) => `
+        <div class="deduction-row">
+          <dt>
+            <span>${t(deductionLabels[country][key])}</span>
+            <small>${rateText(item)}</small>
+          </dt>
+          <dd>
+            <strong>− ${formatMoney(item.amount, result.currency)}</strong>
+            <a href="${item.source}" target="_blank" rel="noreferrer">${t("source")}</a>
+          </dd>
         </div>
       `,
     )
@@ -311,6 +461,58 @@ function renderResult(country, result) {
   `;
 }
 
+function renderBenefits() {
+  const { kr, jp } = state.results;
+  elements.benefit.kr.innerHTML = "";
+  elements.benefit.jp.innerHTML = "";
+  if (kr) {
+    const eligible = kr.retirement.serviceYears >= 1;
+    elements.benefit.kr.innerHTML = `
+      <div class="benefit-heading">
+        <span>+ KR</span>
+        <h4>${t("retirementTitle")}</h4>
+      </div>
+      ${
+        eligible
+          ? `<strong>${formatMoney(kr.retirement.amount, "KRW")}</strong>
+             <p>${t("retirementEstimate", { years: formatNumber(kr.retirement.serviceYears, 1) })}</p>
+             <small>${t("retirementAnnual")}</small>`
+          : `<p>${t("retirementNotEligible")}</p>`
+      }
+      <a href="${kr.retirement.source}" target="_blank" rel="noreferrer">${t("source")}</a>
+    `;
+  }
+
+  if (jp) {
+    const f = jp.furusato;
+    elements.benefit.jp.innerHTML = `
+      <div class="benefit-heading">
+        <span>+ JP</span>
+        <h4>${t("furusatoTitle")}</h4>
+      </div>
+      ${
+        f.enabled
+          ? `<dl class="benefit-values">
+               <div><dt>${t("taxCredit")}</dt><dd>${formatMoney(f.credit, "JPY")}</dd></div>
+               <div><dt>${t("outOfPocket")}</dt><dd>${formatMoney(f.outOfPocket, "JPY")}</dd></div>
+               <div><dt>${t("giftEffect")}</dt><dd>${formatMoney(f.economicEffect, "JPY")}</dd></div>
+             </dl>
+             <small>${t("furusatoWarning")}</small>`
+          : `<p>${t("noFurusato")}</p>`
+      }
+      <a href="${f.source}" target="_blank" rel="noreferrer">${t("source")}</a>
+    `;
+  }
+}
+
+function gapText(difference) {
+  if (Math.abs(difference) < 1000) return t("almostSame");
+  const amount = formatMoney(Math.abs(difference), "KRW");
+  return difference > 0
+    ? t("koreaHigher", { amount })
+    : t("japanHigher", { amount });
+}
+
 function renderComparison(inputs) {
   const { kr, jp } = state.results;
   if (!kr || !jp) {
@@ -318,42 +520,108 @@ function renderComparison(inputs) {
     return;
   }
 
-  const jpInKrw = Math.round((jp.net * inputs.exchangeRate) / 100);
-  const max = Math.max(kr.net, jpInKrw, 1);
-  const krWidth = Math.max(8, (kr.net / max) * 100);
-  const jpWidth = Math.max(8, (jpInKrw / max) * 100);
+  const jpMonthlyKrw = (jp.net * inputs.exchangeRate) / 100;
+  const jpAnnualKrw = (jp.annualNet * inputs.exchangeRate) / 100;
+  const jpRetirementKrw = (jp.companyRetirement * inputs.exchangeRate) / 100;
+  const krAnnualCompensation = kr.annualNet + kr.retirement.annualAccrual;
+  const jpAnnualCompensation = jpAnnualKrw + jpRetirementKrw;
+  const max = Math.max(krAnnualCompensation, jpAnnualCompensation, 1);
 
   elements.comparisonContent.innerHTML = `
-    <div class="comparison-cards">
-      <article class="comparison-card">
-        <span>${t("koreaConverted")}</span>
-        <strong>${formatMoney(kr.net, "KRW")}</strong>
-        <small>${t("originalCurrency")}: ${formatMoney(kr.net, "KRW")}</small>
+    <div class="gap-cards">
+      <article>
+        <span>${t("beforeBenefitGap")}</span>
+        <strong>${gapText(kr.net - jpMonthlyKrw)}</strong>
       </article>
-      <article class="comparison-card comparison-card--jp">
-        <span>${t("japanConverted")}</span>
-        <strong>${formatMoney(jpInKrw, "KRW")}</strong>
-        <small>${t("originalCurrency")}: ${formatMoney(jp.net, "JPY")}</small>
+      <article>
+        <span>${t("afterBenefitGap")}</span>
+        <strong>${gapText(krAnnualCompensation - jpAnnualCompensation)}</strong>
       </article>
     </div>
-    <div class="bar-chart" role="img" aria-label="${t("comparisonTitle")}">
-      <div class="bar-row">
-        <span class="bar-label">${t("chartKorea")}</span>
-        <div class="bar-track">
-          <div class="bar-fill" style="--bar-width: ${krWidth}%">${Math.round(krWidth)}%</div>
+    <div class="compensation-chart">
+      <div class="compensation-row">
+        <div><strong>KR</strong><span>${t("koreaAnnualCash")}</span></div>
+        <div class="compensation-track">
+          <span class="compensation-fill" style="--bar-width:${(krAnnualCompensation / max) * 100}%"></span>
         </div>
+        <b>${formatMoney(krAnnualCompensation, "KRW")}</b>
       </div>
-      <div class="bar-row">
-        <span class="bar-label">${t("chartJapan")}</span>
-        <div class="bar-track">
-          <div class="bar-fill bar-fill--jp" style="--bar-width: ${jpWidth}%">${Math.round(jpWidth)}%</div>
+      <div class="compensation-row">
+        <div><strong>JP</strong><span>${t("japanAnnualCash")}</span></div>
+        <div class="compensation-track">
+          <span class="compensation-fill compensation-fill--jp" style="--bar-width:${(jpAnnualCompensation / max) * 100}%"></span>
         </div>
+        <b>${formatMoney(jpAnnualCompensation, "KRW")}</b>
       </div>
     </div>
-    <p class="comparison-note">
-      ${t("comparisonNote")} 100 JPY = ${new Intl.NumberFormat(locale()).format(inputs.exchangeRate)} KRW
-      (${RULES.exchange.referenceDate})
-    </p>
+    <p class="comparison-note">${t("comparisonNote")}</p>
+  `;
+}
+
+function renderStartingSalary(inputs) {
+  const krAnnual = STARTING_SALARY.korea.annual;
+  const jpAnnual = STARTING_SALARY.japan.monthly * 12;
+  const jpAnnualKrw = (jpAnnual * inputs.exchangeRate) / 100;
+  const max = Math.max(krAnnual, jpAnnualKrw);
+  const labelKey = state.language === "ja" ? "labelJa" : "labelKo";
+
+  elements.startingSalaryChart.innerHTML = `
+    <div class="starting-bars">
+      <article class="starting-card">
+        <div class="starting-card-head"><span>KR</span><h3>${t("koreaStarting")}</h3></div>
+        <strong>${formatMoney(krAnnual, "KRW")}</strong>
+        <div class="starting-track"><i style="--bar-width:${(krAnnual / max) * 100}%"></i></div>
+        <p>${STARTING_SALARY.korea[labelKey]} · ${STARTING_SALARY.korea.year}</p>
+        <a href="${STARTING_SALARY.korea.sourceUrl}" target="_blank" rel="noreferrer">${STARTING_SALARY.korea.sourceName}</a>
+      </article>
+      <article class="starting-card starting-card--jp">
+        <div class="starting-card-head"><span>JP</span><h3>${t("japanStarting")}</h3></div>
+        <strong>${formatMoney(jpAnnualKrw, "KRW")}</strong>
+        <small>${t("convertedAnnual")}: ${formatMoney(jpAnnual, "JPY")}</small>
+        <div class="starting-track"><i style="--bar-width:${(jpAnnualKrw / max) * 100}%"></i></div>
+        <p>${STARTING_SALARY.japan[labelKey]} · ${STARTING_SALARY.japan.year}</p>
+        <a href="${STARTING_SALARY.japan.sourceUrl}" target="_blank" rel="noreferrer">${STARTING_SALARY.japan.sourceName}</a>
+      </article>
+    </div>
+    <p class="data-caution">${t("startingDescription")}</p>
+  `;
+}
+
+function rateItem(label, employee, total, source) {
+  return `
+    <li>
+      <div><strong>${label}</strong><span>${t("employeeRate")} ${employee}</span></div>
+      <span>${total ? `${t("totalRate")} ${total}` : t("progressive")}</span>
+      <a href="${source}" target="_blank" rel="noreferrer">${t("source")}</a>
+    </li>
+  `;
+}
+
+function renderRates() {
+  elements.ratesContent.innerHTML = `
+    <article class="rate-card">
+      <div class="rate-card-title"><span>KR</span><h3>${t("koreaRates")}</h3></div>
+      <ul>
+        ${rateItem(t("pensionKr"), "4.75%", "9.5%", SOURCES.koreaPension)}
+        ${rateItem(t("healthKr"), "3.595%", "7.19%", SOURCES.koreaHealth)}
+        ${rateItem(t("careKr"), t("healthPremiumBasis"), null, SOURCES.koreaHealth)}
+        ${rateItem(t("employmentKr"), "0.9%", null, SOURCES.koreaEmployment)}
+        ${rateItem(t("incomeTax"), "6%–45%", null, SOURCES.koreaTax)}
+        ${rateItem(t("localTax"), t("incomeTaxBasis"), null, SOURCES.koreaTax)}
+      </ul>
+    </article>
+    <article class="rate-card rate-card--jp">
+      <div class="rate-card-title"><span>JP</span><h3>${t("japanRates")}</h3></div>
+      <ul>
+        ${rateItem(t("healthJp"), "4.925%", "9.85%", SOURCES.japanTokyoHealth)}
+        ${rateItem(t("careJp"), "0.81%", "1.62%", SOURCES.japanCare)}
+        ${rateItem(t("pensionJp"), "9.15%", "18.3%", SOURCES.japanPension)}
+        ${rateItem(t("employmentJp"), "0.5%", "1.35%", SOURCES.japanEmployment)}
+        ${rateItem(t("incomeTax"), "5%–45% + 2.1%", null, SOURCES.japanTax)}
+        ${rateItem(t("residentTaxLabel"), "약 10%", null, SOURCES.japanTax)}
+      </ul>
+    </article>
+    <p class="data-caution">${t("rateDisclaimer")} · ${RULES.checkedAt}</p>
   `;
 }
 
@@ -361,8 +629,7 @@ function calculateAndRender() {
   const inputs = readInputs();
   const krValid = validate("kr", inputs.kr.salary);
   const jpValid = validate("jp", inputs.jp.salary);
-  const krMonthlyGross =
-    inputs.kr.period === "annual" ? inputs.kr.salary / 12 : inputs.kr.salary;
+  const krMonthlyGross = monthlyAmount(inputs.kr.salary, inputs.kr.period);
   const krTaxFreeValid = inputs.kr.taxFree <= krMonthlyGross;
   elements.krTaxFreeError.textContent = krTaxFreeValid ? "" : t("invalidTaxFree");
   elements.krTaxFree.setAttribute("aria-invalid", String(!krTaxFreeValid));
@@ -374,14 +641,51 @@ function calculateAndRender() {
   else elements.result.kr.innerHTML = "";
   if (state.results.jp) renderResult("jp", state.results.jp);
   else elements.result.jp.innerHTML = "";
-
+  renderBenefits();
   renderComparison(inputs);
+  renderStartingSalary(inputs);
+}
+
+function renderExchangeStatus(message) {
+  elements.exchangeStatus.textContent = message;
+  elements.exchangeStatus.dataset.mode = state.exchange.mode;
+}
+
+function matchJapanSalary(showStatus = true) {
+  const inputs = readInputs();
+  const krMonthly = monthlyAmount(inputs.kr.salary, inputs.kr.period);
+  const jpMonthly = (krMonthly * 100) / inputs.exchangeRate;
+  const jpValue = elements.period.jp.value === "annual" ? jpMonthly * 12 : jpMonthly;
+  elements.salary.jp.value = formatNumber(Math.round(jpValue));
+  state.jpSalaryIsMatched = true;
+  calculateAndRender();
+  if (showStatus) renderExchangeStatus(t("salaryMatched"));
+}
+
+async function refreshExchangeRate({ matchInitial = false } = {}) {
+  state.exchange.mode = "loading";
+  renderExchangeStatus(t("rateLoading"));
+  try {
+    const rate = await fetchCurrentExchangeRate();
+    elements.exchangeRate.value = rate.krwPer100Jpy.toFixed(2);
+    state.exchange = { mode: "auto", date: rate.date, source: rate.source };
+    renderExchangeStatus(t("rateLoaded", { date: rate.date }));
+    if (matchInitial && state.jpSalaryIsMatched) matchJapanSalary(false);
+    calculateAndRender();
+  } catch {
+    state.exchange = {
+      mode: "fallback",
+      date: RULES.exchange.referenceDate,
+      source: "static",
+    };
+    renderExchangeStatus(t("rateFailed"));
+    calculateAndRender();
+  }
 }
 
 function applyLanguage(language) {
   state.language = language;
   document.documentElement.lang = language;
-
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
@@ -391,11 +695,20 @@ function applyLanguage(language) {
   document.querySelectorAll("[data-language]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   });
-
   document.title = t("metaTitle");
-  document.querySelector("#meta-description").content = t("metaDescription");
+  $("#meta-description").content = t("metaDescription");
   formatInput(elements.salary.kr);
   formatInput(elements.salary.jp);
+  if (state.exchange.mode === "auto") {
+    renderExchangeStatus(t("rateLoaded", { date: state.exchange.date }));
+  } else if (state.exchange.mode === "fallback") {
+    renderExchangeStatus(t("rateFailed"));
+  } else if (state.exchange.mode === "manual") {
+    renderExchangeStatus(t("manualRate"));
+  } else if (state.exchange.mode === "loading") {
+    renderExchangeStatus(t("rateLoading"));
+  }
+  renderRates();
   calculateAndRender();
 }
 
@@ -404,7 +717,6 @@ function setTab(tab) {
   document.querySelectorAll("[data-tab]").forEach((button) => {
     button.setAttribute("aria-selected", String(button.dataset.tab === tab));
   });
-
   elements.panels.kr.classList.toggle("is-hidden", tab === "jp");
   elements.panels.jp.classList.toggle("is-hidden", tab === "kr");
   elements.comparisonSummary.classList.toggle("is-hidden", tab !== "compare");
@@ -412,65 +724,73 @@ function setTab(tab) {
 }
 
 function shareParams() {
-  const inputs = readInputs();
+  const input = readInputs();
   return new URLSearchParams({
     mode: state.tab,
-    kr: String(inputs.kr.salary),
-    krPeriod: inputs.kr.period,
-    krDeps: String(inputs.kr.dependents),
-    krTaxFree: String(inputs.kr.taxFree),
-    krAge: inputs.kr.age,
-    jp: String(inputs.jp.salary),
-    jpPeriod: inputs.jp.period,
-    jpDeps: String(inputs.jp.dependents),
-    jpTax: inputs.jp.residentTax,
-    jpAge: inputs.jp.age,
-    rate: String(inputs.exchangeRate),
+    kr: String(input.kr.salary),
+    krPeriod: input.kr.period,
+    krDeps: String(input.kr.dependents),
+    krTaxFree: String(input.kr.taxFree),
+    krAge: input.kr.age,
+    krYears: String(input.kr.serviceYears),
+    jp: String(input.jp.salary),
+    jpPeriod: input.jp.period,
+    jpDeps: String(input.jp.dependents),
+    jpTax: input.jp.residentTax,
+    jpAge: input.jp.age,
+    jpHealthRate: String(input.jp.healthTotalRate * 100),
+    donation: String(input.jp.furusatoDonation),
+    donationLimit: String(input.jp.furusatoLimit),
+    gift: String(input.jp.furusatoGiftValue),
+    jpRetirement: String(input.jp.companyRetirement),
+    rate: String(input.exchangeRate),
   });
 }
 
 function loadSharedValues() {
   const params = new URLSearchParams(location.search);
-  if (!params.size) return;
-
-  const setValue = (element, key, allowedValues) => {
+  if (!params.size) return false;
+  const set = (element, key, allowed) => {
     const value = params.get(key);
-    if (
-      value !== null &&
-      value !== "" &&
-      (!allowedValues || allowedValues.includes(value))
-    ) {
+    if (value !== null && value !== "" && (!allowed || allowed.includes(value))) {
       element.value = value;
     }
   };
-
-  setValue(elements.salary.kr, "kr");
-  setValue(elements.period.kr, "krPeriod", ["monthly", "annual"]);
-  setValue(elements.dependents.kr, "krDeps", ["0", "1", "2", "3", "4"]);
-  setValue(elements.krTaxFree, "krTaxFree");
-  setValue(elements.krAge, "krAge", ["under60", "over60"]);
-  setValue(elements.salary.jp, "jp");
-  setValue(elements.period.jp, "jpPeriod", ["monthly", "annual"]);
-  setValue(elements.dependents.jp, "jpDeps", ["0", "1", "2", "3", "4"]);
-  setValue(elements.jpResidentTax, "jpTax", ["yes", "no"]);
-  setValue(elements.jpAge, "jpAge", ["under40", "40to64", "over65"]);
-  setValue(elements.exchangeRate, "rate");
-
+  set(elements.salary.kr, "kr");
+  set(elements.period.kr, "krPeriod", ["monthly", "annual"]);
+  set(elements.dependents.kr, "krDeps", ["0", "1", "2", "3", "4"]);
+  set(elements.krTaxFree, "krTaxFree");
+  set(elements.krAge, "krAge", ["under60", "over60"]);
+  set(elements.krServiceYears, "krYears");
+  set(elements.salary.jp, "jp");
+  set(elements.period.jp, "jpPeriod", ["monthly", "annual"]);
+  set(elements.dependents.jp, "jpDeps", ["0", "1", "2", "3", "4"]);
+  set(elements.jpResidentTax, "jpTax", ["yes", "no"]);
+  set(elements.jpAge, "jpAge", ["under40", "40to64", "over65"]);
+  set(elements.jpHealthRate, "jpHealthRate");
+  set(elements.jpFurusatoDonation, "donation");
+  set(elements.jpFurusatoLimit, "donationLimit");
+  set(elements.jpGiftValue, "gift");
+  set(elements.jpCompanyRetirement, "jpRetirement");
+  set(elements.exchangeRate, "rate");
   const mode = params.get("mode");
   if (["kr", "jp", "compare"].includes(mode)) state.tab = mode;
+  state.jpSalaryIsMatched = false;
+  state.exchange.mode = "manual";
+  return true;
 }
 
 function resultSummary() {
   const { kr, jp } = state.results;
   if (!kr || !jp) return "";
-  const inputs = readInputs();
-  const jpInKrw = Math.round((jp.net * inputs.exchangeRate) / 100);
+  const input = readInputs();
+  const jpKrw = (jp.net * input.exchangeRate) / 100;
   return [
-    "NetPay Compare",
-    `${t("koreaConverted")}: ${formatMoney(kr.net, "KRW")} (${t("deductionRate")} ${kr.rate.toFixed(1)}%)`,
-    `${t("japanConverted")}: ${formatMoney(jp.net, "JPY")} / ${formatMoney(jpInKrw, "KRW")} (${t("deductionRate")} ${jp.rate.toFixed(1)}%)`,
-    `100 JPY = ${inputs.exchangeRate} KRW`,
-    t("comparisonNote"),
+    t("brand"),
+    `${t("koreaAnnualCash")}: ${formatMoney(kr.annualNet + kr.retirement.annualAccrual, "KRW")}`,
+    `${t("japanAnnualCash")}: ${formatMoney((jp.annualNet + jp.companyRetirement) * input.exchangeRate / 100, "KRW")}`,
+    `${t("monthlyNet")} KR ${formatMoney(kr.net, "KRW")} / JP ${formatMoney(jpKrw, "KRW")}`,
+    `100 JPY = ${formatNumber(input.exchangeRate, 2)} KRW`,
   ].join("\n");
 }
 
@@ -489,9 +809,9 @@ async function copyText(text) {
 document.querySelectorAll("[data-language]").forEach((button) => {
   button.addEventListener("click", () => {
     try {
-      localStorage.setItem("netpay-language", button.dataset.language);
+      localStorage.setItem("salary-compare-language", button.dataset.language);
     } catch {
-      // Keep the selected language for the current session.
+      // Keep the choice for this session.
     }
     applyLanguage(button.dataset.language);
   });
@@ -513,16 +833,29 @@ Object.values(elements.salary).forEach((input) => {
   });
 });
 
-document.querySelector("#copy-link").addEventListener("click", () => {
+elements.salary.jp.addEventListener("input", () => {
+  state.jpSalaryIsMatched = false;
+});
+
+elements.exchangeRate.addEventListener("input", () => {
+  state.exchange.mode = "manual";
+  renderExchangeStatus(t("manualRate"));
+});
+
+$("#refresh-rate").addEventListener("click", () => refreshExchangeRate());
+$("#match-jp-salary").addEventListener("click", () => matchJapanSalary());
+$("#copy-link").addEventListener("click", () => {
   const url = new URL(location.href);
   url.search = shareParams().toString();
   copyText(url.toString());
 });
+$("#copy-summary").addEventListener("click", () => copyText(resultSummary()));
 
-document.querySelector("#copy-summary").addEventListener("click", () => {
-  copyText(resultSummary());
-});
-
-loadSharedValues();
+const hasSharedValues = loadSharedValues();
 setTab(state.tab);
 applyLanguage(state.language);
+if (hasSharedValues) {
+  renderExchangeStatus(t("manualRate"));
+} else {
+  refreshExchangeRate({ matchInitial: true });
+}
